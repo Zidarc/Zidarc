@@ -1,23 +1,28 @@
 {
   "name": "Billo",
-  "fullness": 14,
-  "happiness": 33,
-  "updated": "2026-11-30T00:24:14.442Z",
-  "lastInteraction": "2026-11-27T14:14:05.794Z",
+  "fullness": 30,
+  "happiness": 29,
+  "updated": "2026-11-30T09:49:07.775Z",
+  "lastInteraction": "2026-11-30T09:49:07.775Z",
   "counts": {
-    "feed": 49,
+    "feed": 50,
     "play": 34,
     "pet": 12
   },
   "friends": {
     "Zidarc": 32,
     "Syed-Muhammad-Abbas-7": 28,
-    "HunaBuilds": 31,
+    "HunaBuilds": 32,
     "Mujju1214": 2,
     "AryaanTaimur-18": 1,
     "Hania-Shafiq": 1
   },
   "recent": [
+    {
+      "user": "HunaBuilds",
+      "action": "feed",
+      "at": "2026-11-30T09:49:07.775Z"
+    },
     {
       "user": "HunaBuilds",
       "action": "pet",
@@ -42,11 +47,6 @@
       "user": "Zidarc",
       "action": "feed",
       "at": "2026-11-24T05:30:51.005Z"
-    },
-    {
-      "user": "Zidarc",
-      "action": "feed",
-      "at": "2026-11-24T05:30:47.086Z"
     }
   ],
   "ids": {
@@ -112,13 +112,13 @@
       "n": 1
     },
     "HunaBuilds": {
-      "day": "2026-11-27",
+      "day": "2026-11-30",
       "n": 1
     }
   },
   "daily": {
-    "day": "2026-11-27",
-    "n": 4
+    "day": "2026-11-30",
+    "n": 1
   },
   "code": {
     "credited": {
@@ -149,10 +149,7 @@
   "party": "2026-11-24T13:25:42.096Z",
   "rate": {
     "HunaBuilds": [
-      "2026-11-27T14:07:37.508Z",
-      "2026-11-27T14:07:52.481Z",
-      "2026-11-27T14:08:07.643Z",
-      "2026-11-27T14:14:05.794Z"
+      "2026-11-30T09:49:07.775Z"
     ]
   }
 }
