@@ -4,6 +4,7 @@ const { C, CW, esc } = L;
 
 const HEADINGS = [
   ['projects', 'projects', 'things i built'],
+  ['wins', 'hackathon wins', 'what my teams took home'],
   ['billo', 'say hi to billo', 'the resident cat'],
   ['stats', 'stats', 'refreshed every 3h'],
   ['activity', 'recent activity', 'public events'],

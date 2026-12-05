@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="298" viewBox="0 0 900 298" font-family="'JetBrains Mono','Fira Code','Cascadia Code',Consolas,'DejaVu Sans Mono',Menlo,monospace" font-size="15">
+<title>~/hackathons — ali@zidarc</title>
+<style>
+.show{opacity:0;animation:show .01s linear forwards}
+.fi{animation:fadein .2s ease-out both}
+.slide{animation:slide .35s ease-out both}
+.cur{animation:blink 1s step-end infinite}
+.ember{animation:rise linear infinite}
+@keyframes show{to{opacity:1}}
+@keyframes hide{to{opacity:0}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes slide{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+@keyframes blink{50%{opacity:0}}
+@keyframes rise{0%{opacity:0;transform:translate(0,0)}15%{opacity:.6}100%{opacity:0;transform:translate(18px,-258px)}}@keyframes ty1{to{transform:translateX(225px)}}</style>
+<defs>
+  <clipPath id="win"><rect x="10" y="10" width="880" height="278" rx="12"/></clipPath>
+  <radialGradient id="vign" cx="20%" cy="45%" r="70%"><stop offset="0" stop-color="#230310"/><stop offset="1" stop-color="#0d0008"/></radialGradient>
+</defs>
+<!-- Outer glow as stacked soft strokes: a blur filter here would be re-run on every animation frame. -->
+<g fill="none" stroke="#ff2266"><rect x="10" y="10" width="880" height="278" rx="12" stroke-width="14" stroke-opacity="0.035"/><rect x="10" y="10" width="880" height="278" rx="12" stroke-width="10" stroke-opacity="0.05"/><rect x="10" y="10" width="880" height="278" rx="12" stroke-width="6" stroke-opacity="0.08"/><rect x="10" y="10" width="880" height="278" rx="12" stroke-width="3" stroke-opacity="0.14"/></g>
+<g clip-path="url(#win)">
+  <rect x="10" y="10" width="880" height="278" fill="url(#vign)"/>
+  <rect class="ember" x="462" y="278" width="2" height="2" fill="#ff2266" style="animation-duration:8.3s;animation-delay:-0.3s"/>
+<rect class="ember" x="800" y="278" width="2" height="2" fill="#ff2266" style="animation-duration:8.5s;animation-delay:-7.9s"/>
+<rect class="ember" x="68" y="278" width="2" height="2" fill="#ff2266" style="animation-duration:9.9s;animation-delay:-5.1s"/>
+<rect class="ember" x="331" y="278" width="3" height="3" fill="#ff6f91" style="animation-duration:10.8s;animation-delay:-1.5s"/>
+<rect class="ember" x="606" y="278" width="3" height="3" fill="#ff2266" style="animation-duration:8.9s;animation-delay:-6.9s"/>
+<rect class="ember" x="651" y="278" width="3" height="3" fill="#ff2266" style="animation-duration:9.3s;animation-delay:-8.8s"/>
+<rect class="ember" x="308" y="278" width="3" height="3" fill="#ff6f91" style="animation-duration:12.8s;animation-delay:-7.6s"/>
+<rect class="ember" x="494" y="278" width="2" height="2" fill="#ff2266" style="animation-duration:12.1s;animation-delay:-2.1s"/>
+  <rect x="10" y="10" width="880" height="34" fill="#16050d"/>
+  <rect x="10" y="44" width="880" height="1" fill="#ff2266" opacity=".35"/>
+  <text x="450" y="32" text-anchor="middle" font-size="13" fill="#ffe0e8" opacity=".75">~/hackathons — ali@zidarc</text>
+  <text x="26" y="32" font-size="12" fill="#7a3a4c">▸_ zsh</text>
+  <g stroke="#ffe0e8" stroke-width="1.6" fill="none" opacity=".7"><line x1="808" y1="28" x2="820" y2="28"/><rect x="836" y="21" width="11" height="11"/></g>
+  <circle cx="869" cy="27" r="8" fill="#ff2266"/>
+  <g stroke="#0d0008" stroke-width="2"><line x1="865.5" y1="23.5" x2="872.5" y2="30.5"/><line x1="872.5" y1="23.5" x2="865.5" y2="30.5"/></g>
+  
+<text x="30" y="74" textLength="126" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#ff2266" font-weight="700">ali@zidarc</tspan><tspan fill="#ff6f91"> ~ </tspan><tspan fill="#ffe0e8">$</tspan></text><text x="165" y="74" textLength="225" lengthAdjust="spacing" fill="#ffe0e8">cat ~/hackathons/wins.log</text>
+<g style="animation:ty1 0.7s steps(25) 0.2s forwards, hide .01s linear 1s forwards"><rect x="174" y="59" width="243" height="21" fill="#0d0008"/><rect class="cur" x="165" y="61" width="9" height="17" fill="#ff2266"/></g>
+<g class="slide" style="animation-delay:1.00s"><g shape-rendering="crispEdges"><rect x="34" y="94" width="28" height="4" fill="#ffcc33"/>
+<rect x="34" y="98" width="4" height="4" fill="#ffcc33"/><rect x="38" y="98" width="4" height="4" fill="#fff1b3"/><rect x="42" y="98" width="12" height="4" fill="#ffcc33"/><rect x="54" y="98" width="4" height="4" fill="#fff1b3"/><rect x="58" y="98" width="4" height="4" fill="#ffcc33"/>
+<rect x="38" y="102" width="20" height="4" fill="#ffcc33"/>
+<rect x="42" y="106" width="12" height="4" fill="#ffcc33"/>
+<rect x="46" y="110" width="4" height="4" fill="#ffcc33"/>
+<rect x="42" y="114" width="12" height="4" fill="#ffcc33"/>
+<rect x="38" y="118" width="20" height="4" fill="#7a3a4c"/></g>
+<text x="74" y="112" font-weight="700"><tspan fill="#ffcc33">[WINNER]</tspan><tspan fill="#ffe0e8"> Buildathon 02 (Designers), Road to DevFest Karachi</tspan></text>
+<text x="74" y="134" font-size="13"><tspan fill="#7a3a4c">└─ </tspan><tspan fill="#ff2266">tankernow/</tspan><tspan fill="#ff6f91"> auto-book water tankers, track them live</tspan><tspan fill="#7a3a4c"> · Nov 2026</tspan></text></g>
+<g class="slide" style="animation-delay:1.30s"><g shape-rendering="crispEdges"><rect x="34" y="156" width="28" height="4" fill="#ffcc33"/>
+<rect x="34" y="160" width="4" height="4" fill="#ffcc33"/><rect x="38" y="160" width="4" height="4" fill="#fff1b3"/><rect x="42" y="160" width="12" height="4" fill="#ffcc33"/><rect x="54" y="160" width="4" height="4" fill="#fff1b3"/><rect x="58" y="160" width="4" height="4" fill="#ffcc33"/>
+<rect x="38" y="164" width="20" height="4" fill="#ffcc33"/>
+<rect x="42" y="168" width="12" height="4" fill="#ffcc33"/>
+<rect x="46" y="172" width="4" height="4" fill="#ffcc33"/>
+<rect x="42" y="176" width="12" height="4" fill="#ffcc33"/>
+<rect x="38" y="180" width="20" height="4" fill="#7a3a4c"/></g>
+<text x="74" y="174" font-weight="700"><tspan fill="#ffcc33">[WINNER]</tspan><tspan fill="#ffe0e8"> Coders Cup '26: Game Dev</tspan></text>
+<text x="74" y="196" font-size="13"><tspan fill="#7a3a4c">└─ </tspan><tspan fill="#ff2266">tiny-fast/</tspan><tspan fill="#ff6f91"> our FAST campus, shrunk to a tiny world</tspan><tspan fill="#7a3a4c"> · Nov 2026</tspan></text></g>
+<g class="slide" style="animation-delay:1.60s"><g shape-rendering="crispEdges"><rect x="34" y="218" width="28" height="4" fill="#ffcc33"/>
+<rect x="34" y="222" width="4" height="4" fill="#ffcc33"/><rect x="38" y="222" width="4" height="4" fill="#fff1b3"/><rect x="42" y="222" width="12" height="4" fill="#ffcc33"/><rect x="54" y="222" width="4" height="4" fill="#fff1b3"/><rect x="58" y="222" width="4" height="4" fill="#ffcc33"/>
+<rect x="38" y="226" width="20" height="4" fill="#ffcc33"/>
+<rect x="42" y="230" width="12" height="4" fill="#ffcc33"/>
+<rect x="46" y="234" width="4" height="4" fill="#ffcc33"/>
+<rect x="42" y="238" width="12" height="4" fill="#ffcc33"/>
+<rect x="38" y="242" width="20" height="4" fill="#7a3a4c"/></g>
+<text x="74" y="236" font-weight="700"><tspan fill="#ffcc33">[RUNNER-UP]</tspan><tspan fill="#ffe0e8"> NASA Space Apps Challenge, Karachi</tspan></text>
+<text x="74" y="258" font-size="13"><tspan fill="#7a3a4c">└─ </tspan><tspan fill="#ff2266">coastlens/</tspan><tspan fill="#ff6f91"> Karachi's mangroves seen by radar</tspan><tspan fill="#7a3a4c"> · Oct 2026</tspan></text></g>
+</g>
+<rect x="10.5" y="10.5" width="879" height="277" rx="12" fill="none" stroke="#ff2266" stroke-opacity=".7"/>
+</svg>

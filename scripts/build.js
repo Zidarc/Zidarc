@@ -1,4 +1,4 @@
-// Scheduled refresh: hero, headings, projects, stats, activity, quote of the day, and the cat's mood,
+// Scheduled refresh: hero, headings, projects, wins, stats, activity, quote of the day, and the cat's mood,
 // plus Karachi's weather and Ali's latest commits (which feed her), and the bot's reaction GIFs.
 // Locally without a token it renders everything except the GitHub data (DEMO=1 fills in sample stats and activity).
 const fs = require('fs');
@@ -6,6 +6,7 @@ const path = require('path');
 const L = require('./lib');
 const renderHero = require('./hero');
 const renderProjects = require('./projects');
+const renderWins = require('./wins');
 const renderHeadings = require('./headings');
 const { fetchStats, renderStats, fetchActivity, renderActivity } = require('./stats');
 const { renderQuote } = require('./quote');
@@ -43,6 +44,7 @@ const DEMO_ACTIVITY = [
   const now = new Date();
   L.write('assets/hero.svg', renderHero());
   L.write('assets/projects.svg', renderProjects());
+  L.write('assets/wins.svg', renderWins());
   renderHeadings();
   L.write('assets/quote.svg', renderQuote(now));
 

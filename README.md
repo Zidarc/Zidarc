@@ -20,7 +20,17 @@
 
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/Zidarc/Zidarc/main/assets/h-billo.svg?v=3c71ac96" alt="Say hi to Billo" width="100%" />
+<img src="https://raw.githubusercontent.com/Zidarc/Zidarc/main/assets/h-wins.svg?v=43f971d9" alt="Hackathon wins" width="100%" />
+
+<img src="https://raw.githubusercontent.com/Zidarc/Zidarc/main/assets/wins.svg?v=2e5f52c2" alt="cat ~/hackathons/wins.log: winner of Buildathon 02 (Road to DevFest Karachi 2026) with TankerNow, winner of Coders Cup '26 Game Dev with Tiny Fast, runner-up at NASA Space Apps Challenge 2026 Karachi with CoastLens" width="100%" />
+
+<sub><a href="https://github.com/Zidarc/tankernow">tankernow</a> · <a href="https://github.com/AbdulRahmanAzam/Tiny-Fast-Game">tiny-fast</a> · <a href="https://github.com/AhmedMustafa-0817/CoastLens_NasaSpaceAppChallenge">coastlens</a></sub>
+
+</div>
+
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/Zidarc/Zidarc/main/assets/h-billo.svg?v=0ad98f29" alt="Say hi to Billo" width="100%" />
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Zidarc/Zidarc/main/assets/cat-day.svg?v=388f9f15" />
@@ -39,7 +49,7 @@
 
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/Zidarc/Zidarc/main/assets/h-stats.svg?v=d94aa874" alt="Stats" width="100%" />
+<img src="https://raw.githubusercontent.com/Zidarc/Zidarc/main/assets/h-stats.svg?v=c9d60b1d" alt="Stats" width="100%" />
 
 <img src="https://raw.githubusercontent.com/Zidarc/Zidarc/main/assets/stats.svg?v=24c1d4fb" alt="htop-style GitHub stats" width="100%" />
 
@@ -49,7 +59,7 @@
 
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/Zidarc/Zidarc/main/assets/h-activity.svg?v=f400219f" alt="Recent activity" width="100%" />
+<img src="https://raw.githubusercontent.com/Zidarc/Zidarc/main/assets/h-activity.svg?v=85fb9be4" alt="Recent activity" width="100%" />
 
 <a href="https://github.com/Zidarc?tab=overview"><img src="https://raw.githubusercontent.com/Zidarc/Zidarc/main/assets/activity.svg?v=67dc37ad" alt="recent public GitHub activity" width="100%" /></a>
 
@@ -57,7 +67,7 @@
 
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/Zidarc/Zidarc/main/assets/h-fortune.svg?v=1c5c6b86" alt="Today's fortune" width="100%" />
+<img src="https://raw.githubusercontent.com/Zidarc/Zidarc/main/assets/h-fortune.svg?v=9ec8f568" alt="Today's fortune" width="100%" />
 
 <img src="https://raw.githubusercontent.com/Zidarc/Zidarc/main/assets/quote.svg?v=3d415a85" alt="fortune | catsay: quote of the day" width="100%" />
 
