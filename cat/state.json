@@ -1,8 +1,8 @@
 {
   "name": "Billo",
-  "fullness": 100,
-  "happiness": 75,
-  "updated": "2026-12-06T00:12:09.147Z",
+  "fullness": 89,
+  "happiness": 67,
+  "updated": "2026-12-06T07:43:59.063Z",
   "lastInteraction": "2026-12-02T21:53:12.012Z",
   "counts": {
     "feed": 61,
@@ -142,9 +142,9 @@
   "birthday": "",
   "weather": {
     "code": 1,
-    "temp": 23.8,
-    "isDay": false,
-    "at": "2026-12-06T00:12:09.147Z"
+    "temp": 29.5,
+    "isDay": true,
+    "at": "2026-12-06T07:43:59.063Z"
   },
   "party": "2026-11-24T13:25:42.096Z",
   "rate": {
