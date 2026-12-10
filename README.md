@@ -4,8 +4,6 @@
 
 <img src="https://komarev.com/ghpvc/?username=Zidarc&label=visitors%20petting%20the%20cat&color=ff2266&style=flat-square" />
 
-<sub><a href="https://www.kaggle.com/zodarcli">kaggle ↗</a></sub>
-
 </div>
 
 <br />
