@@ -33,8 +33,8 @@
 <img src="https://raw.githubusercontent.com/Zidarc/Zidarc/main/assets/h-billo.svg?v=0ad98f29" alt="Say hi to Billo" width="100%" />
 
 <picture>
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Zidarc/Zidarc/main/assets/cat-day.svg?v=e389b45e" />
-  <img src="https://raw.githubusercontent.com/Zidarc/Zidarc/main/assets/cat.svg?v=f9e718be" alt="Billo the cat's live status" width="100%" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Zidarc/Zidarc/main/assets/cat-day.svg?v=51b0ddec" />
+  <img src="https://raw.githubusercontent.com/Zidarc/Zidarc/main/assets/cat.svg?v=8335b881" alt="Billo the cat's live status" width="100%" />
 </picture>
 
 <a href="https://github.com/Zidarc/Zidarc/issues/new?title=cat%7Cfeed&body=Just%20press%20%22Create%22%20and%20Billo%20gets%20a%20fish%20%F0%9F%90%9F%0A%0AThen%20refresh%20the%20profile%20in%20about%2030%20seconds%20to%20see%20Billo%20react."><img src="https://raw.githubusercontent.com/Zidarc/Zidarc/main/assets/btn-feed.svg?v=cab57fd1" alt="feed()" height="48" /></a>
@@ -51,7 +51,7 @@
 
 <img src="https://raw.githubusercontent.com/Zidarc/Zidarc/main/assets/h-stats.svg?v=c9d60b1d" alt="Stats" width="100%" />
 
-<img src="https://raw.githubusercontent.com/Zidarc/Zidarc/main/assets/stats.svg?v=82fff2d4" alt="htop-style GitHub stats" width="100%" />
+<img src="https://raw.githubusercontent.com/Zidarc/Zidarc/main/assets/stats.svg?v=a7509a08" alt="htop-style GitHub stats" width="100%" />
 
 <img src="https://raw.githubusercontent.com/Zidarc/Zidarc/output/snake.svg" alt="contribution snake eating the commit grid" width="100%" />
 
@@ -61,7 +61,7 @@
 
 <img src="https://raw.githubusercontent.com/Zidarc/Zidarc/main/assets/h-activity.svg?v=85fb9be4" alt="Recent activity" width="100%" />
 
-<a href="https://github.com/Zidarc?tab=overview"><img src="https://raw.githubusercontent.com/Zidarc/Zidarc/main/assets/activity.svg?v=41a09924" alt="recent public GitHub activity" width="100%" /></a>
+<a href="https://github.com/Zidarc?tab=overview"><img src="https://raw.githubusercontent.com/Zidarc/Zidarc/main/assets/activity.svg?v=96ae4528" alt="recent public GitHub activity" width="100%" /></a>
 
 </div>
 
