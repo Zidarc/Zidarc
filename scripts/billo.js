@@ -7,6 +7,8 @@ const { renderStage } = require('./scene/stage');
 const { CELL, SIGN, PAINT, text, para, measure, clip, lettering } = B;
 
 const OWNER = 'Ali';
+// She gets a new walk every day and on every visit. Not more often: each new walk adds about 160 KB to the repo's history.
+const DAY = 86400000;
 const NAME_URDU = [ // بلو
   '............#.......', '............#.......', '............#.......', '............#.......', '............#.......', '...........##.......', '...........##.......',
   '...........##.......', '...........##.......', '...........##.......', '...........##.......', '...........##.......', '...........##.....#.', '...........###...##.',
@@ -25,7 +27,7 @@ const byLatest = st => [...new Set([...st.recent.map(v => v.user), ...Object.key
 // What the outside world adds to her walk. left: where the view starts, so hanging things stay in the picture.
 function stageFx(info, light, left, width) {
   const { st, now, season, weather, party, special, avatar } = info;
-  const r = S.rng(Math.floor(now / 10800000) * 7 + 3), last = st.recent[0];
+  const r = S.rng(Math.floor(now / DAY) * 7 + 3), last = st.recent[0];
   const friends = byLatest(st).slice(0, width > 400 ? 4 : 2).map(user => ({ user, avatar: avatar(user) }));
   const lines = [...info.code?.lines || []];
   if (last && now - new Date(last.at) < 86400000) lines.push(`thx @${last.user}!`, `hi @${last.user}`, `@${last.user} ${info.past(last.action)} me`);
@@ -57,7 +59,7 @@ const billo = info => c => {
   // Her walk, on a hoarding fixed to the wall.
   const sy = 45, view = phone ? [247, w * CELL] : [48, w * CELL], fx = stageFx(info, c.day, ...view);
   cv.rect(gx - 2, sy - 2, w + 4, 84, '#2a1a16'); cv.rect(gx - 2, sy - 2, w + 4, 1, '#6b4630'); cv.rect(gx - 2, sy + 82, w + 4, 1, t.slabLo);
-  const stage = renderStage({ x: L - view[0], y: sy * CELL, view, seed: Math.floor(info.now / 10800000) * 1000 + visits(st), mood: info.mood, day: c.day, still: c.still, ...fx });
+  const stage = renderStage({ x: L - view[0], y: sy * CELL, view, seed: Math.floor(info.now / DAY) * 1000 + visits(st), mood: info.mood, day: c.day, still: c.still, ...fx });
   svg += stage.svg;
 
   // Meters: ten little things each, filled as far as she is.
