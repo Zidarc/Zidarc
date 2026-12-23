@@ -3,9 +3,10 @@
 // Pixel art is drawn in cells (1 cell = 3px); text is placed in px on top.
 const fs = require('fs');
 const path = require('path');
-const { canvas, rng, ri, pick } = require('./scene/scenes');
+const { rng, ri, pick } = require('./scene/scenes');
 
 const ROOT = path.join(__dirname, '..');
+const ASSETS = process.env.ASSETS_DIR || path.join(ROOT, 'assets');
 const CELL = 3;
 
 // ---------- the two times of day ----------
@@ -78,6 +79,27 @@ function para(s, x, y, maxW, { size = 16, lh = 23, font = 'body', fill, anchor }
   return { svg: lines.map((l, i) => text(l, x, y + i * lh, { font, size, fill, anchor })).join(''), n: lines.length, end: y + (lines.length - 1) * lh };
 }
 
+// ---------- drawing ----------
+// Like the scenes' canvas (cells in, one path per colour out), but later strokes always end up on top: a rect only
+// joins an earlier path of its colour when nothing drawn since then overlaps it.
+function canvas() {
+  const layers = [];
+  const cv = {
+    rect(x, y, w, h, col) {
+      if (w <= 0 || h <= 0) return;
+      let i = layers.length - 1;
+      const hits = l => l.rects.some(([a, b, c, d]) => x < a + c && a < x + w && y < b + d && b < y + h);
+      while (i >= 0 && layers[i].col !== col && !hits(layers[i])) i--;
+      if (i < 0 || layers[i].col !== col) layers.push({ col, rects: [[x, y, w, h]] });
+      else layers[i].rects.push([x, y, w, h]);
+    },
+    px(x, y, col) { cv.rect(x, y, 1, 1, col); },
+    disc(cx, cy, rad, col) { for (let y = -rad; y <= rad; y++) { const hw = Math.floor(Math.sqrt(rad * rad - y * y)); cv.rect(cx - hw, cy + y, hw * 2 + 1, 1, col); } },
+    svg: () => layers.map(l => `<path fill="${l.col}" d="${l.rects.map(([x, y, w, h]) => `M${x} ${y}h${w}v${h}h${-w}z`).join('')}"/>`).join(''),
+  };
+  return cv;
+}
+
 // ---------- structure ----------
 // The neighbouring blocks that show either side of ours, and our wall with its floor slab and drainpipe.
 function neighbours(cv, c, h, from = 0) {
@@ -115,8 +137,8 @@ function lettering(s, x, y, size, p, anchor) {
 
 // ---------- icons (pixel sprites; one letter per colour) ----------
 const ICONS = {
-  fish: ['...bbb...b', '.bbbbbb.bb', 'bwkbbbbbb.', 'bbbbbbbbb.', '.bcccc..bb', '...cc....b'],
-  yarn: ['..pppp..', '.pqpppp.', 'pppqppqp', 'pqpppqpp', 'ppqqqppp', '.pppppp.', '..pppp.p', '.......p'],
+  fish: ['...bbb..b', '.bbbbbb.b', 'bwkbbbbbb', 'bbbbbbbbb', '.bcccc..b', '...cc...b'],
+  yarn: ['..pppp..', '.pqppqp.', 'pqppqppq', 'qppqppqp', 'ppqppqpp', 'pqppqppq', '.ppqppp.', '..pppp.p'],
   paw: ['.pp..pp.', '.pp..pp.', 'p......p', 'p.pppp.p', '.pppppp.', '.pppppp.', '..pppp..'],
   heart: ['.pp.pp.', 'pwppppp', 'ppppppp', '.ppppp.', '..ppp..', '...p...'],
   trophy: ['.ggggggg.', 'gGwgggggG', 'g.wgggg.g', '.gwggggG.', '..ggggG..', '...ggG...', '....g....', '....g....', '...ggG...', '..kkkkk..', '..kkkkk..'],
@@ -139,28 +161,31 @@ function icon(cv, name, x, y, off = null, ink = INK) {
 const iconW = name => ICONS[name][0].length;
 
 // ---------- output ----------
-const STILL = '@media (prefers-reduced-motion:reduce){*{animation:none!important}}';
-const file = (name, day, phone) => `${name}${day ? '-day' : ''}${phone ? '-phone' : ''}.svg`;
+const file = (name, day, phone, still) => `${name}${day ? '-day' : ''}${phone ? '-phone' : ''}${still ? '-still' : ''}.svg`;
 const px = (cv, attrs = '') => `<g transform="scale(${CELL})" shape-rendering="crispEdges"${attrs}>${cv.svg()}</g>`;
 
 // Draws one floor four ways (night/day, desktop/phone) and writes assets/<name>*.svg. `title` says what's on it and
-// doubles as the README's alt text. draw(c) gets { day, phone, W, M, L, R, t, r, cv } and returns
+// doubles as the README's alt text. draw(c) gets { day, phone, still, W, M, L, R, t, r, cv } and returns
 // { h (cells), svg, css, defs, open (no wall of its own), slices (cut the row into n equal images: name-1, name-2…) }.
-function floor(name, title, draw, write = (f, s) => fs.writeFileSync(path.join(ROOT, 'assets', f), s)) {
-  for (const day of [false, true]) for (const phone of [false, true]) {
+// Floors that move get a -still copy as well, for people who ask for less motion (browsers don't tell an SVG image
+// about that setting, so the README picks the file); `freeze` is the CSS that makes the frozen moment a good one.
+function floor(name, title, draw, write = (f, s) => fs.writeFileSync(path.join(ASSETS, f), s)) {
+  for (const still of [false, true]) for (const day of [false, true]) for (const phone of [false, true]) {
     const W = phone ? 120 : 280, M = phone ? 3 : 8;
     let seed = 7;
     for (const ch of name) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
     // L and R are the px edges that content keeps to.
-    const c = { day, phone, W, M, L: (M + (phone ? 4 : 10)) * CELL, R: (W - M - (phone ? 8 : 14)) * CELL, t: day ? DAY : NIGHT, r: rng(seed), cv: canvas() };
-    const out = draw(c), h = Math.ceil(out.h), back = canvas();
+    const c = { day, phone, still, W, M, L: (M + (phone ? 4 : 10)) * CELL, R: (W - M - (phone ? 8 : 14)) * CELL, t: day ? DAY : NIGHT, r: rng(seed), cv: canvas() };
+    const out = draw(c);
+    if (still && !`${out.css}${out.svg}`.includes('animation')) return;
+    const h = Math.ceil(out.h), back = canvas();
     if (!out.open) { neighbours(back, c, h); wall(back, c, h); }
     if (!out.open && !out.flush) slab(back, c);
     const n = out.slices || 1, w = (W * CELL) / n, titles = [].concat(title);
     for (let i = 0; i < n; i++) {
-      write(file(n > 1 ? `${name}-${i + 1}` : name, day, phone), `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h * CELL}" viewBox="${i * w} 0 ${w} ${h * CELL}">
+      write(file(n > 1 ? `${name}-${i + 1}` : name, day, phone, still), `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h * CELL}" viewBox="${i * w} 0 ${w} ${h * CELL}">
 <title>${esc(titles[i])}</title>
-<style>${out.css || ''}${STILL}${out.still || ''}</style>
+<style>${out.css || ''}${still ? `*{animation:none!important}${out.freeze || ''}` : ''}</style>
 <defs>${letterDefs((out.under || '') + (out.svg || ''))}${out.defs || ''}</defs>
 ${px(back)}
 ${out.under || ''}${px(c.cv)}
@@ -172,6 +197,6 @@ ${out.svg || ''}
 }
 
 module.exports = {
-  ROOT, CELL, NIGHT, DAY, PAINT, SIGN, INK, ICONS, STILL, esc, measure, text, wrap, clip, para, letterDefs,
+  ROOT, ASSETS, CELL, NIGHT, DAY, PAINT, SIGN, INK, ICONS, esc, measure, text, wrap, clip, para, letterDefs,
   neighbours, wall, slab, board, lettering, icon, iconW, px, file, floor, canvas, rng, ri, pick,
 };

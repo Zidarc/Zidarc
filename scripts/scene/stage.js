@@ -5,6 +5,7 @@
 const M = require('./cat-model');
 const S = require('./scenes');
 const X = require('./extras');
+const B = require('../building');
 
 const CELL = 3;
 const WALK_T = 1.1; // seconds per stride cycle (an unhurried stroll)
@@ -148,7 +149,6 @@ function visKeyframes(name, wins, L) {
   }
   return `@keyframes ${name}{${kf.join('')}}.${name}{animation:${name} ${L.toFixed(2)}s steps(1,end) infinite}`;
 }
-const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 // Smoothstep from a to b over FADE seconds starting at t, as keyframe points.
 const ease = (t, a, b) => [0, 0.2, 0.4, 0.6, 0.8, 1].map(u => [t + u * FADE, a + (b - a) * u * u * (3 - 2 * u)]);
 // Opacity that also hides the element while fully transparent, so the browser skips painting it.
@@ -181,8 +181,11 @@ function flick(base) {
   b[6] -= 1; b[7] += 2.2; c[6] -= 2; c[7] += 4; c[5] += 1;
   return [base.tail, b, c, b].map(tail => ({ ...base, tail }));
 }
+// Kept per hat: drawing every pose is the slow part, and each floor is rendered several times over.
+const drawn = {};
 function buildFrames(hat) {
-  const P = M.POSES, F = {};
+  if (drawn[hat]) return drawn[hat];
+  const P = M.POSES, F = drawn[hat] = {};
   F.walk = Array.from({ length: 8 }, (_, i) => M.frame(M.walkPose(i / 8), { hat }));
   for (const k of ['sit', 'sitFront', 'yawn', 'ledge', 'ledgeFront', 'loaf', 'loafSnooze']) F[k] = M.frame(P[k], { withTail: false, hat });
   [1, 2, 3].forEach(i => {
@@ -212,15 +215,14 @@ function cycle(cls, frames, period, weights) {
     css += `@keyframes ${kf}{0%{opacity:${a === 0 ? 1 : 0}}${a > 0 ? `${+a.toFixed(3)}%{opacity:1}` : ''}${b < 100 ? `${+b.toFixed(3)}%{opacity:0}` : ''}}.${kf}{animation:${kf} ${period}s steps(1,end) infinite}`;
     return `<g class="${kf}">${f.body}</g>`;
   }).join('');
-  // With animations off, only the first frame stays.
-  css += `@media (prefers-reduced-motion:reduce){${frames.slice(1).map((_, i) => `.${cls}${i + 1}`).join(',')}{opacity:0}}`;
-  return { body, css };
+  // freeze: with animations off, only the first frame stays.
+  return { body, css, freeze: `${frames.slice(1).map((_, i) => `.${cls}${i + 1}`).join(',')}{opacity:0}` };
 }
 
-// x, y: top-left of the viewport in the card. Returns { svg, css }.
+// x, y: where the scene's own origin lands in the card; view: the [start, width] in px that is visible of it.
 // day relights everything for light-mode viewers; hat goes on her head; fx are extra layers from scene/extras.js
 // ({ back, front, css, defs, lines }); hang draws the string across the top that polaroids and bunting hang from.
-function renderStage({ x: VX, y: VY, seed, mood, moodColor, day = false, hat = null, fx = [], hang = false }) {
+function renderStage({ x: VX, y: VY, view, seed, mood, day = false, still = false, hat = null, fx = [], hang = false }) {
   const r = S.rng(seed);
   const all = Object.keys(S.SCENES);
   for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
@@ -233,7 +235,13 @@ function renderStage({ x: VX, y: VY, seed, mood, moodColor, day = false, hat = n
   const relight = day ? X.dayify : s => s;
 
   // Scenes stack in order. Each fades in over the previous one while she walks; the last one fades out to reveal the first.
-  const scenesSvg = names.map((name, i) => {
+  // still: just the first scene, with her sitting in it and nothing to say.
+  if (still) {
+    const pose = ['sitFront', 'sit'].find(k => plan.vis[k]), tail = S.KIND[names[0]] === 'ledge' ? 'tailH' : 'tailG';
+    plan.vis = { [pose]: [[0, L]], [tail]: [[0, L]] };
+    plan.says = [];
+  }
+  const scenesSvg = names.slice(0, still ? 1 : PER_WALK).map((name, i) => {
     const sc = plan.scenes[i];
     const cam = cameraPoints(sc, L, i === 0);
     const built = S.SCENES[name](r, cam.len);
@@ -268,7 +276,7 @@ function renderStage({ x: VX, y: VY, seed, mood, moodColor, day = false, hat = n
     tailF: cycle('tf', F.tailF, 4.6, [14, 1, 2, 1]),
   };
   css += walk.css + Object.values(tails).map(c => c.css).join('');
-  vis('walk', walk.body);
+  if (!still) vis('walk', walk.body);
   const withBlink = f => f.body + (f.blink ? `<g class="hb">${f.blink}</g>` : '');
   for (const k of ['sit', 'sitFront', 'yawn', 'ledge', 'ledgeFront', 'loaf', 'loafSnooze',
     'ss1', 'ss2', 'ss3', 'sh1', 'sh2', 'sh3', 'sl1', 'sl2', 'sl3', 'sf1', 'sf2', 'sf3'])
@@ -282,28 +290,28 @@ function renderStage({ x: VX, y: VY, seed, mood, moodColor, day = false, hat = n
 
   // Z's float up whenever she's lying down and sleepy.
   let extra = '';
+  const [v0, vw] = view;
   if (mood === 'sleepy') {
     const lying = ['ledge', 'ledgeFront', 'loaf', 'loafSnooze'].flatMap(k => plan.vis[k] || []);
     css += visKeyframes('vzz', lying, L);
     extra += `<g class="vzz">${[[11, 0], [14, 1.2], [17, 2.4]].map(([s, d], i) =>
-      `<text class="zz" x="${catX + M.OX * CELL + 44 + i * 10}" y="${sy + 50 - i * 6}" font-size="${s}" font-weight="700" fill="#e8ecf8" style="animation-delay:${d}s">z</text>`).join('')}</g>`;
+      `<g class="zz" style="animation-delay:${d}s">${B.text('z', catX + M.OX * CELL + 44 + i * 10, sy + 50 - i * 6, { font: 'sign', size: s * 2, fill: '#e8ecf8' })}</g>`).join('')}</g>`;
     css += '.zz{opacity:0;animation:zz 3.6s ease-out infinite}@keyframes zz{0%{opacity:0;transform:none}20%{opacity:.9}100%{opacity:0;transform:translate(14px,-22px)}}';
   }
   // Speech bubbles pop up over her head, one line at a time.
   plan.says.forEach((s, k) => {
-    const col = LINES.mood[mood]?.includes(s.text) ? moodColor : '#ffe0e8';
-    const [hx, hy] = HEADS[s.pose];
-    const cx = catX + (M.OX + hx) * CELL, by = sy + (M.TOP - hy - 10) * CELL - 34;
-    const bw = [...s.text].length * 8 + 20, bx = Math.max(6, Math.min(W - bw - 6, cx - bw / 2 + 12));
+    const [hx, hy] = HEADS[s.pose], font = { font: 'sign', size: B.SIGN.s };
+    const words = B.clip(s.text, vw - 40, font.font, font.size), bw = Math.ceil((B.measure(words, font.font, font.size) + 24) / 3) * 3;
+    const cx = catX + (M.OX + hx) * CELL, by = sy + (M.TOP - hy - 10) * CELL - 42;
+    const bx = Math.round(Math.max(v0 + 6, Math.min(v0 + vw - bw - 6, cx - bw / 2 + 12)) / 3) * 3;
     const end = Math.min(s.t + s.d, L - 0.01);
     css += track(`say${k}`, [[0, 0], [s.t, 0], [s.t + 0.15, 1], [end - 0.2, 1], [end, 0], [L, 0]], L, fade);
-    extra += `<g class="say${k}"><g class="bob"><rect x="${bx}" y="${by}" width="${bw}" height="24" rx="8" fill="#16050d" fill-opacity=".85" stroke="${col}"/>
-<path d="M${cx - 6} ${by + 24} l6 7 l6 -7z" fill="${col}"/>
-<text x="${bx + bw / 2}" y="${by + 16}" font-size="13" text-anchor="middle" fill="${col}">${esc(s.text)}</text></g></g>`;
+    // A pixel bubble: cut corners and a stepped tail.
+    extra += `<g class="say${k} say"><g class="bob"><path shape-rendering="crispEdges" d="M${bx + 3} ${by}h${bw - 6}v3h3v24h-3v3h-${bw - 6}v-3h-3v-24h3zM${cx - 6} ${by + 30}h12v3h-3v3h-3v3h-3v-6h-3z" fill="#fff3d6"/>${B.text(words, bx + bw / 2, by + 22, { ...font, fill: '#2a1a12', anchor: 'middle' })}</g></g>`;
   });
 
-  const svg = `<defs>${defs}<clipPath id="stage"><rect x="0" y="0" width="${W}" height="${H}" rx="6"/></clipPath></defs>
-<g transform="translate(${VX} ${VY})"${day ? ' class="dayst"' : ''}><g shape-rendering="crispEdges" clip-path="url(#stage)">
+  defs += `<clipPath id="stage"><rect x="${v0}" width="${vw}" height="${H}"/></clipPath>`;
+  const svg = `<g transform="translate(${VX} ${VY})"${day ? ' class="dayst"' : ''}><g shape-rendering="crispEdges" clip-path="url(#stage)">
 ${sky.svg}
 ${fx.map(f => f.back || '').join('')}
 ${scenesSvg.map(s => s.back).join('\n')}
@@ -312,8 +320,8 @@ ${cat}
 ${scenesSvg.map(s => s.front).join('\n')}
 ${hang ? X.STRING : ''}${fx.map(f => f.front || '').join('')}
 <g shape-rendering="auto">${extra}</g>
-</g><rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="6" fill="none" stroke="#ff2266" stroke-opacity=".45"/></g>`;
-  return { svg, css, L, scenes: names };
+</g></g>`;
+  return { svg, css, defs, freeze: Object.values(tails).map(c => c.freeze).join('') };
 }
 
 module.exports = { renderStage, buildFrames, cycle, BLINK_CSS };

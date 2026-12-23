@@ -1,21 +1,19 @@
-// Billo the cat: state in cat/state.json, rendered to assets/cat.svg (+ cat-day.svg for light mode), the visitor log,
-// per-visitor stickers and the bot's replies.
+// Billo the cat: her rules. State lives in cat/state.json; this file changes it, writes the bot's replies and hands
+// the current picture of her life to billo.js (her floor of the building) and sticker.js.
 const fs = require('fs');
 const path = require('path');
-const L = require('./lib');
-const S = require('./scene/scenes');
+const { ROOT, ASSETS } = require('./building');
 const X = require('./scene/extras');
-const { renderStage } = require('./scene/stage');
+const renderBillo = require('./billo');
 const { renderSticker } = require('./sticker');
 const { avatarSvg } = require('./avatar');
-const { C, CW, esc } = L;
 
-const OWNER = 'Ali';
+const { OWNER } = renderBillo;
 const REPO = process.env.GITHUB_REPOSITORY || 'Zidarc/Zidarc';
 const PROFILE = REPO.split('/')[0];
 const RAW = `https://raw.githubusercontent.com/${REPO}/main`;
-const STATE = path.join(L.ROOT, 'cat', 'state.json');
-const AVATARS = path.join(L.ROOT, 'cat', 'avatars');
+const STATE = path.join(ROOT, 'cat', 'state.json');
+const AVATARS = path.join(ROOT, 'cat', 'avatars');
 const GOAL = 10; // visits in one (Pakistan) day for a party
 const RATE = { n: 5, mins: 10 }; // spam limit: counted visits per person per window
 const ACTIONS = {
@@ -65,11 +63,12 @@ function norm(st) {
 const load = () => norm(JSON.parse(fs.readFileSync(STATE, 'utf8')));
 const save = st => fs.writeFileSync(STATE, JSON.stringify(st, null, 2) + '\n');
 
+// Counted in whole 2-hour steps, so nothing is lost to rounding however often this runs; `updated` keeps the remainder.
 function decay(st, now) {
-  const hours = Math.max(0, (now - new Date(st.updated)) / 3600000);
-  st.fullness = clamp(st.fullness - hours * DECAY.fullness);
-  st.happiness = clamp(st.happiness - hours * DECAY.happiness);
-  st.updated = now.toISOString();
+  const step = 2 * 3600000, steps = Math.max(0, Math.floor((now - new Date(st.updated)) / step));
+  st.fullness = clamp(st.fullness - steps * 2 * DECAY.fullness);
+  st.happiness = clamp(st.happiness - steps * 2 * DECAY.happiness);
+  st.updated = new Date(new Date(st.updated).getTime() + steps * step).toISOString();
 }
 
 // days: [{ date: 'YYYY-MM-DD', count }] from the contribution calendar. New contributions since the last refresh feed her.
@@ -194,14 +193,6 @@ function mood(st, now) {
   return 'normal';
 }
 
-const MOODS = {
-  happy: { label: 'happy', color: C.key },
-  normal: { label: 'chilling', color: C.text },
-  hungry: { label: 'HUNGRY', color: C.gold },
-  bored: { label: 'bored', color: C.pink },
-  sleepy: { label: 'asleep', color: C.dim },
-};
-
 const active = (until, now) => until && new Date(until) > now;
 function weather(st, now) {
   const w = st.weather;
@@ -211,147 +202,31 @@ function codeNote(st, now) {
   const c = st.code;
   if (!c.lastDay) return null;
   const n = dayDiff(pktDay(now), c.lastDay);
-  if (n >= 2) return { text: `😿 ${OWNER} hasn't committed in ${n} days`, col: C.gold, lines: [`${OWNER}, code pls`, 'no commits… 😿', 'go push something!', 'commits = food'] };
-  const gain = c.at && now - new Date(c.at) < 86400000 ? ` · ${c.commits} commit${c.commits === 1 ? '' : 's'} fed her +${c.gained}` : '';
-  return { text: `💻 ${OWNER} coded ${n ? 'yesterday' : 'today'}${gain}`, col: C.key, lines: [`${OWNER} coded today ♥`, 'commits = food', 'good dev.'] };
+  if (n >= 2) return { text: `${OWNER} hasn't committed in ${n} days.`, lines: [`${OWNER}, code pls`, 'no commits...', 'go push something!', 'commits = food'] };
+  const fed = c.at && now - new Date(c.at) < 86400000 ? `, and ${c.commits} commit${c.commits === 1 ? '' : 's'} fed her` : '';
+  return { text: `${OWNER} coded ${n === 1 ? 'yesterday' : 'today'}${fed}.`, lines: [`${OWNER} coded today`, 'commits = food', 'good dev.'] };
 }
 
-// Everything from the outside world that changes her walk.
-function stageFx(st, now, day) {
-  const r = S.rng(Math.floor(now / 10800000) * 7 + 3);
-  const fx = [], w = weather(st, now), sz = X.season(now, st.birthday);
-  const party = active(st.party, now), special = active(st.special?.until, now) ? st.special.kind : null;
-  fx.push(X.weatherFx(r, w?.kind, day));
-  fx.push(X.seasonFx(r, sz));
-  if (party) fx.push(X.partyFx(r));
-  fx.push(X.specialFx(r, special));
-  const seen = new Set(), friends = [];
-  for (const v of st.recent) if (!seen.has(v.user)) { seen.add(v.user); friends.push({ user: v.user, avatar: avatar(v.user) }); }
-  fx.push(X.polaroids(friends));
-  const lines = [];
-  const last = st.recent[0];
-  if (last && now - new Date(last.at) < 86400000) lines.push(`thx @${last.user}!`, `hi @${last.user} ♥`, `@${last.user} ${ALL[last.action].past} me`);
-  const cn = codeNote(st, now);
-  if (cn) lines.push(...cn.lines);
-  fx.push({ lines });
-  return { fx, hat: party ? 'party' : sz?.hat || null, hang: friends.length > 0 || !!sz, sz, w, party, special };
-}
-
-// Scene strip on top (Billo living her life, see scene/stage.js), stats underneath.
-function renderCat(st, now, day = false) {
-  const W = 900, H = 500, SX = 30, SY = 88;
-  const md = mood(st, now), m = MOODS[md];
-  const T = L.typer();
-  const RX = 470, VX = RX + 11 * CW;
-  const last = st.recent[0];
-  const friends = Object.keys(st.friends).length;
-  const visits = Object.values(st.counts).reduce((a, b) => a + b, 0);
-  const env = stageFx(st, now, day);
-  // A new walk (scene order and choreography) every 3 hours, and whenever someone visits.
-  const slot = Math.floor(now / 10800000);
-  const stage = renderStage({ x: SX, y: SY, seed: slot * 1000 + visits, mood: md, moodColor: m.color, day, hat: env.hat, fx: env.fx, hang: env.hang });
-  const row = (d, s) => `<g class="slide" style="animation-delay:${d}s">${s}</g>`;
-  const key = (y, k) => `<text x="${RX}" y="${y}" fill="${C.key}" font-weight="700">${k}</text>`;
-  const bar = (y, k, v, d, label = `${v}%`) => key(y, k) + L.blockBar(VX, y, v, d, { n: 16 }) + `<text x="${VX + 234}" y="${y}" fill="${C.text}">${label}</text>`;
-  const today = st.daily.day === pktDay(now) ? st.daily.n : 0;
-  const goal = env.party
-    ? key(418, 'party') + `<text x="${VX}" y="418" fill="${C.gold}" font-weight="700">🎉 goal reached! party hat on</text>`
-    : bar(418, 'goal', clamp((today / GOAL) * 100), 1.6, `${today}/${GOAL}`);
-  const sky = env.w && `${Math.round(env.w.temp)}°C · ${X.WEATHER_LABEL[env.w.kind] || ''}`;
-  const special = env.special && `${env.special === 'catnip' ? '🌿 catnip mode' : '🔴 laser mode'} (thanks @${st.special.by})`;
-  const extras = [env.sz?.label, env.party && '🎉 party day', special].filter(Boolean).join('  ·  ');
-  const cn = codeNote(st, now);
-  const where = day ? 'out on her afternoon walk' : 'out on her night walk';
-
-  const body = `
-${T.command(70, 'cat ~/billo.status', 0.2, 0.8, 1)}
-<g class="fi" style="animation-delay:.3s">${stage.svg}</g>
-${row(1.1, `<text x="${SX}" y="362" font-weight="700" font-size="17"><tspan fill="${C.text}">${esc(st.name)}</tspan><tspan fill="${C.dim}"> · </tspan><tspan fill="${m.color}">${m.label}</tspan><tspan fill="${C.dim}" font-size="13" font-weight="400">  · ${where}</tspan></text>`)}
-${row(1.2, bar(362, 'fullness', st.fullness, 1.4))}
-${row(1.3, `<text x="${SX}" y="390" fill="${C.text}">fed ${st.counts.feed || 0}× · played ${st.counts.play || 0}× · petted ${st.counts.pet || 0}× · ${friends} friend${friends === 1 ? '' : 's'}</text>`)}
-${row(1.3, bar(390, 'happiness', st.happiness, 1.5))}
-${row(1.4, `<text x="${SX}" y="418" fill="${C.dim}">${last ? `last: @${esc(last.user.length > 16 ? last.user.slice(0, 15) + '…' : last.user)} ${ALL[last.action].past} her · ${L.fmtDate(last.at).slice(5, 16)}` : 'no visitors yet. be the first!'}</text>`)}
-${row(1.5, goal)}
-${row(1.6, cn ? `<text x="${SX}" y="446" fill="${cn.col}">${esc(cn.text)}</text>` : '')}
-${row(1.6, sky ? key(446, 'Karachi') + `<text x="${VX}" y="446" fill="${C.text}">${esc(sky)}</text>` : '')}
-${row(1.7, extras ? `<text x="${SX}" y="474" fill="${C.gold}">${esc(extras)}</text>` : '')}
-${row(1.8, `<text x="${SX}" y="${extras ? 508 : 480}" fill="${C.pink}">↓ press a button · refresh this page ~30s later to see Billo react · get a sticker</text>`)}`;
-
-  const css = `
-.bob{animation:bob 2.4s ease-in-out infinite}
-@keyframes bob{50%{transform:translateY(-3px)}}
-${stage.css}
-${T.css()}`;
-  return L.chrome({ w: W, h: extras ? H + 28 : H, title: `${st.name.toLowerCase()}.exe — status`, body, css, emberCount: 4, seed: 41, label: 'cat' });
-}
-
-function renderButton(fn) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="48" viewBox="0 0 180 48" font-family="'JetBrains Mono','Fira Code',Consolas,monospace" font-size="16">
-<style>.p{animation:p 2.4s ease-in-out infinite}@keyframes p{50%{stroke-opacity:.15}}</style>
-<rect class="p" x="3" y="3" width="174" height="42" rx="9" fill="none" stroke="${C.key}" stroke-width="5" stroke-opacity=".5"/>
-<rect x="3" y="3" width="174" height="42" rx="9" fill="${C.bg}" stroke="${C.key}" stroke-width="1.5"/>
-<text x="90" y="30" text-anchor="middle" font-weight="700"><tspan fill="${C.key}">&gt;_ </tspan><tspan fill="${C.text}">${fn}()</tspan></text>
-</svg>
-`;
-}
-
-// assets/visitors.svg — recent visits on the left, best-friends leaderboard (with badges) on the right.
-const CHIP = { feed: ['FEED', C.gold], play: ['PLAY', C.pink], pet: ['PET', C.key], catnip: ['NIP', '#9cff8a'], laser: ['LASER', '#ff5050'] };
-function renderVisitors(st) {
-  const T = L.typer();
-  const TOP = 116, LH = 28, RX = 500;
-  const best = Object.entries(st.friends).sort((a, b) => b[1] - a[1]).slice(0, 6);
-  const n = Math.max(st.recent.length, best.length, 1);
-  const user = (u, max) => '@' + (u.length > max ? u.slice(0, max - 1) + '…' : u);
-  const recent = st.recent.map((r, i) => {
-    const y = TOP + i * LH, [label, col] = CHIP[r.action] || ['???', C.dim];
-    return `<g class="slide" style="animation-delay:${(1 + i * 0.1).toFixed(2)}s">
-<text x="${L.X0}" y="${y}" fill="${C.dim}">${L.fmtDate(r.at).slice(5, 16)}</text>
-<text x="${L.X0 + 13 * CW}" y="${y}" fill="${C.text}">${esc(user(r.user, 18))}</text>
-<rect x="${L.X0 + 33 * CW}" y="${y - 14}" width="56" height="19" rx="3" fill="${C.track}" stroke="${col}" stroke-opacity=".7"/>
-<text x="${L.X0 + 33 * CW + 28}" y="${y}" font-size="12" font-weight="700" text-anchor="middle" fill="${col}">${label}</text></g>`;
-  }).join('\n');
-
-  const top = best[0]?.[1] || 1;
-  const friends = best.map(([u, c], i) => {
-    const y = TOP + i * LH, col = i ? C.pink : C.gold;
-    const icons = (st.badges[u] || []).map(b => BADGES[b]?.icon).filter(Boolean).join('');
-    return `<g class="slide" style="animation-delay:${(1.2 + i * 0.1).toFixed(2)}s">
-<text x="${RX}" y="${y}" fill="${col}" font-weight="700">#${i + 1}</text>
-<text x="${RX + 4 * CW}" y="${y}" fill="${C.text}">${esc(user(u, 13))}</text>
-<text x="${RX + 18 * CW}" y="${y}" font-size="13">${icons}</text>
-<rect x="${RX + 29 * CW}" y="${y - 11}" width="64" height="12" fill="${C.track}"/>
-<rect x="${RX + 29 * CW}" y="${y - 11}" width="${((64 * c) / top).toFixed(1)}" height="12" fill="${col}"/>
-<text x="870" y="${y}" fill="${C.text}" text-anchor="end">×${c}</text></g>`;
-  }).join('\n');
-
-  const head = (x, s) => `<text x="${x}" y="${TOP - 26}" font-size="13" fill="${C.key}" font-weight="700">${s}</text>`;
-  const legendY = TOP + (n - 1) * LH + 40;
-  const legend = Object.values(BADGES).map(b => `${b.icon} ${b.name}`).join('  ·  ');
-  const body = `
-${T.command(64, 'tail ~/billo/visitors.log', 0.2, 0.8, 1)}
-${L.show(0.9, head(L.X0, '── recent visits ──') + head(RX, '── best friends ──') + `<rect x="${RX - 22}" y="${TOP - 40}" width="1" height="${n * LH + 20}" fill="${C.dim}" opacity=".6"/>`)}
-${st.recent.length ? recent : L.show(1, `<text x="${L.X0}" y="${TOP}" fill="${C.dim}">no visitors yet. be the first!</text>`)}
-${friends || L.show(1.2, `<text x="${RX}" y="${TOP}" fill="${C.dim}">still waiting for a friend…</text>`)}
-${L.show(1.6, `<text x="${L.X0}" y="${legendY}" font-size="12" fill="${C.dim}">badges: ${esc(legend)}</text>`)}`;
-  return L.chrome({ w: 900, h: legendY + 22, title: 'visitors.log — billo', body, css: T.css(), emberCount: 5, seed: 53, label: 'cat' });
-}
+// Everything billo.js needs to draw her floor.
+const info = (st, now) => ({
+  st, now, avatar, badges: BADGES, goal: GOAL, mood: mood(st, now), past: a => ALL[a].past,
+  today: st.daily.day === pktDay(now) ? st.daily.n : 0,
+  weather: weather(st, now), season: X.season(now, st.birthday), code: codeNote(st, now),
+  party: active(st.party, now), special: active(st.special?.until, now) ? st.special.kind : null,
+});
 
 function writeSticker(st, user) {
   if (!safeUser(user)) return;
-  fs.mkdirSync(path.join(L.ROOT, 'assets', 'stickers'), { recursive: true });
-  L.write(`assets/stickers/${user}.svg`, renderSticker({
+  fs.mkdirSync(path.join(ASSETS, 'stickers'), { recursive: true });
+  fs.writeFileSync(path.join(ASSETS, 'stickers', `${user}.svg`), renderSticker({
     user, no: st.ids[user], visits: st.friends[user], since: st.joined[user] || st.updated,
-    badges: (st.badges[user] || []).map(b => BADGES[b].icon), avatar: avatar(user), profile: PROFILE,
+    badges: (st.badges[user] || []).filter(b => BADGES[b]), avatar: avatar(user), profile: PROFILE,
   }));
 }
 
 function writeAll(st, now) {
   save(st);
-  L.write('assets/cat.svg', renderCat(st, now));
-  L.write('assets/cat-day.svg', renderCat(st, now, true));
-  for (const fn of ['feed', 'play', 'pet']) L.write(`assets/btn-${fn}.svg`, renderButton(fn));
-  L.write('assets/visitors.svg', renderVisitors(st));
+  renderBillo(info(st, now));
 }
 
-module.exports = { ACTIONS, ALL, renderCat, load, decay, apply, unknownReply, feedFromCode, setAvatar, writeSticker, writeAll };
+module.exports = { ACTIONS, ALL, info, norm, load, decay, apply, unknownReply, feedFromCode, setAvatar, writeSticker, writeAll };

@@ -2,6 +2,7 @@
 // the friends who visited (polaroids on a string), secret-command effects and party confetti.
 // Each effect returns { back, front, css, defs, lines }: back sits over the sky, front over everything but her speech.
 const S = require('./scenes');
+const B = require('../building');
 
 const { VW, VH, GY } = S;
 const CELL = 3, W = VW * CELL, H = VH * CELL;
@@ -28,7 +29,7 @@ function dayColor(c) {
   if (r > 200 && g > 120 && b < 170 && r > b + 60) out = '#cfe2ef'; // lit windows become sky reflections
   else {
     const [h, s, l] = hsl([r, g, b]);
-    out = l > 0.62 ? c : S.toHex(rgb([h, Math.min(1, s * 1.1 + 0.06), 0.2 + l * 1.6]));
+    out = l > 0.62 ? c : S.toHex(rgb([h, s * 0.7 + 0.04, 0.22 + l * 1.6]));
   }
   dayCache.set(c, out);
   return out;
@@ -39,7 +40,6 @@ const DAY_CSS = '.dayst .ff,.dayst .lhA,.dayst .lhB,.dayst .au,.dayst .au2,.days
 
 // ---------- helpers ----------
 const scaled = s => `<g transform="scale(${CELL})">${s}</g>`;
-const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const empty = () => ({ back: '', front: '', css: '', defs: '', lines: [] });
 // The string across the top of the stage that polaroids and bunting hang from (px).
 const stringY = x => 5 + 14 * (x / W) * (1 - x / W) * 4 * 0.5;
@@ -55,7 +55,7 @@ function weatherKind(code) {
   if (code === 3) return 'cloudy';
   return code <= 1 ? 'clear' : 'partly';
 }
-const WEATHER_LABEL = { clear: '☀ clear', partly: '⛅ partly cloudy', cloudy: '☁ overcast', fog: '≋ hazy', rain: '☂ raining', storm: '⚡ thunderstorm', snow: '❄ snowing' };
+const WEATHER_LABEL = { clear: 'clear', partly: 'partly cloudy', cloudy: 'overcast', fog: 'hazy', rain: 'raining, so it rains on her walk too', storm: 'stormy', snow: 'somehow snowing' };
 const WEATHER_LINES = {
   rain: ['rain in karachi!', 'wet paws…', 'drip drop', 'i hate rain'],
   storm: ['*hides from thunder*', 'BOOM?!', 'scary sky…'],
@@ -106,12 +106,12 @@ function weatherFx(r, kind, day) {
 const EID = ['2026-03-20', '2026-05-27', '2027-03-10', '2027-05-17', '2028-02-27', '2028-05-05', '2029-02-14', '2029-04-24', '2030-02-04', '2030-04-13'];
 function season(now, birthday) {
   const d = new Date(now.getTime() + 5 * 3600000).toISOString(), ymd = d.slice(0, 10), md = d.slice(5, 10);
-  if (birthday && md === birthday) return { id: 'birthday', hat: 'party', label: '🎂 birthday!' };
-  if (md >= '12-31' || md <= '01-02') return { id: 'newyear', hat: 'party', label: '✨ happy new year' };
-  if (EID.some(e => { const dd = (new Date(ymd) - new Date(e)) / 86400000; return dd >= -1 && dd <= 2; })) return { id: 'eid', hat: 'cap', label: '☪ eid mubarak' };
-  if (md >= '08-13' && md <= '08-15') return { id: 'azadi', hat: null, label: '♥ jashn-e-azadi' };
-  if (md >= '10-15' && md <= '10-31') return { id: 'halloween', hat: 'witch', label: '🎃 spooky season' };
-  if (md >= '12-01') return { id: 'winter', hat: md >= '12-15' ? 'santa' : null, label: '❄ winter' };
+  if (birthday && md === birthday) return { id: 'birthday', hat: 'party', label: "It's Ali's birthday!" };
+  if (md >= '12-31' || md <= '01-02') return { id: 'newyear', hat: 'party', label: 'Happy new year!' };
+  if (EID.some(e => { const dd = (new Date(ymd) - new Date(e)) / 86400000; return dd >= -1 && dd <= 2; })) return { id: 'eid', hat: 'cap', label: 'Eid Mubarak!' };
+  if (md >= '08-13' && md <= '08-15') return { id: 'azadi', hat: null, label: 'Jashn-e-Azadi Mubarak!' };
+  if (md >= '10-15' && md <= '10-31') return { id: 'halloween', hat: 'witch', label: 'It is spooky season.' };
+  if (md >= '12-01') return { id: 'winter', hat: md >= '12-15' ? 'santa' : null, label: 'Winter lights are up.' };
   return null;
 }
 const SEASON_LINES = {
@@ -160,11 +160,11 @@ function confetti(r, id = 'cfA') {
   return f;
 }
 
-function seasonFx(r, sz) {
+// X0: where the bunting starts, right of the polaroids.
+function seasonFx(r, sz, X0) {
   const fx = empty();
   if (!sz) return fx;
   fx.lines = SEASON_LINES[sz.id] || [];
-  const X0 = 200;
   if (sz.id === 'halloween') {
     const b = bats(r);
     fx.back = b.svg; fx.css = b.css;
@@ -199,17 +199,16 @@ function partyFx(r) {
 
 // ---------- polaroids of recent visitors ----------
 // friends: [{ user, avatar: (x, y, cell) => svg, or null }]. Avatars are 10×10, drawn at 3px like the rest of her world.
-function polaroids(friends) {
+function polaroids(friends, left) {
   if (!friends.length) return empty();
-  const front = friends.slice(0, 4).map((f, i) => {
-    const x = 30 + i * 46, y = stringY(x);
-    const name = f.user.length > 9 ? f.user.slice(0, 8) + '…' : f.user;
+  const front = friends.map((f, i) => {
+    const x = left + 30 + i * 46, y = stringY(x);
     const pic = f.avatar
       ? f.avatar(-15, 6, 3)
       : `<rect x="-15" y="6" width="30" height="30" fill="#3a2a40"/><rect x="-5" y="11" width="10" height="10" fill="#7a6a90"/><rect x="-10" y="24" width="20" height="12" fill="#7a6a90"/>`;
     return `<g transform="translate(${x} ${y.toFixed(1)})" shape-rendering="auto"><g class="pol" style="animation-delay:-${(i * 0.7).toFixed(1)}s">
 <rect x="-18" y="3" width="36" height="44" fill="#f3efe6"/><rect x="-18" y="45" width="36" height="2" fill="#cfc8b8"/>${pic}
-<text x="0" y="43" font-size="6.5" text-anchor="middle" fill="#4a3a44">@${esc(name)}</text><rect x="-2" y="-1" width="4" height="6" fill="#ff2266"/></g></g>`;
+${B.text(B.clip(f.user, 33, 'bold', 8), 0, 43.5, { font: 'bold', size: 8, fill: '#4a3a44', anchor: 'middle' })}<rect x="-2" y="-1" width="4" height="6" fill="#ff2266"/></g></g>`;
   }).join('');
   return { back: '', front, css: '.pol{animation:pol 4s ease-in-out infinite}@keyframes pol{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}', defs: '', lines: [] };
 }
