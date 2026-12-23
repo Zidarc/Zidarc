@@ -22,7 +22,7 @@ function sittingBillo(x, y, hang = true) {
   const F = buildFrames(null), tail = hang ? cycle('rb', F.tailH, 3.6) : cycle('rb', F.tailG, 5.2, [16, 1, 2, 1]), f = F.sitFront;
   return {
     svg: `<g transform="translate(${(x - M.OX) * CELL} ${(y - M.TOP) * CELL}) scale(${CELL})" shape-rendering="crispEdges">${f.body}<g class="hb">${f.blink}</g>${tail.body}</g>`,
-    css: tail.css + BLINK_CSS,
+    css: tail.css + BLINK_CSS, freeze: tail.freeze,
   };
 }
 
@@ -75,7 +75,7 @@ function roof(c) {
   const sign = B.lettering('Ali Hus', nx, ny, size, letters) + `<g${day ? '' : ' class="loose"'}>${B.lettering('s', nx + before, ny, size, letters)}</g>`
     + B.lettering('ain', nx + before + measure('s', 'sign', size), ny, size, letters);
   return {
-    open: true, h, defs: sky.defs,
+    open: true, h, defs: sky.defs, freeze: billo.freeze,
     css: `${sky.css}${billo.css}.loose{animation:loose 9s steps(1,end) infinite}@keyframes loose{0%,82%,86%,91%,100%{opacity:1}80%,84%,88%{opacity:.25}}`,
     under: `<g transform="translate(${dx * CELL} 0)">${sky.svg}</g><rect y="240" width="${W * CELL}" height="${h * CELL - 240}" fill="${t.sky[4]}"/>
 <g transform="scale(3)" shape-rendering="crispEdges">${far}${mid}</g>${B.px(base)}`,
@@ -117,14 +117,14 @@ ${[0, 1.1, 2.2].map((s, i) => `<rect class="steam" x="${steam + (i % 2) * 6}" y=
   const tx = phone ? L : (x + rw + 14) * CELL, maxW = c.R - tx;
   let ty = phone ? (y + rh + 13) * CELL : (y + 5) * CELL, facts = '';
   for (const [k, v] of FACTS) {
-    const keyW = phone ? 92 : 96, p = para(v, tx + keyW, ty, maxW - keyW, { size: 16, lh: 22, fill: t.text });
+    const keyW = phone ? 96 : 102, p = para(v, tx + keyW, ty, maxW - keyW, { size: 16, lh: 22, fill: t.text });
     facts += text(k, tx, ty, { font: 'bold', size: 16, fill: t.gold }) + p.svg;
     ty = p.end + (phone ? 29 : 31);
   }
   return {
     h: Math.max(y + rh + 10, Math.ceil(ty / CELL) - 3), svg: extra + facts,
     css: '.fan{transform-box:fill-box;transform-origin:center;animation:fan .5s steps(2,end) infinite alternate}@keyframes fan{to{transform:scaleX(.3)}}.steam{animation:steam 3.3s ease-out infinite}@keyframes steam{0%{opacity:0;transform:none}25%{opacity:.8}100%{opacity:0;transform:translate(4px,-26px)}}',
-    still: '@media (prefers-reduced-motion:reduce){.steam{opacity:.5}}',
+    freeze: '.steam{opacity:.5}',
   };
 }
 
