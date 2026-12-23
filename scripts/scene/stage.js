@@ -200,6 +200,7 @@ function buildFrames(hat) {
   return F;
 }
 
+const BLINK_CSS = '.hb{opacity:0;animation:hb 4.7s steps(1,end) infinite}@keyframes hb{0%{opacity:0}91%{opacity:1}94%{opacity:0}}';
 // Cycles child frames on their own short loop (walk cycle, tail sway and flicks).
 function cycle(cls, frames, period, weights) {
   const total = weights ? weights.reduce((a, b) => a + b, 0) : frames.length;
@@ -211,6 +212,8 @@ function cycle(cls, frames, period, weights) {
     css += `@keyframes ${kf}{0%{opacity:${a === 0 ? 1 : 0}}${a > 0 ? `${+a.toFixed(3)}%{opacity:1}` : ''}${b < 100 ? `${+b.toFixed(3)}%{opacity:0}` : ''}}.${kf}{animation:${kf} ${period}s steps(1,end) infinite}`;
     return `<g class="${kf}">${f.body}</g>`;
   }).join('');
+  // With animations off, only the first frame stays.
+  css += `@media (prefers-reduced-motion:reduce){${frames.slice(1).map((_, i) => `.${cls}${i + 1}`).join(',')}{opacity:0}}`;
   return { body, css };
 }
 
@@ -271,7 +274,7 @@ function renderStage({ x: VX, y: VY, seed, mood, moodColor, day = false, hat = n
     'ss1', 'ss2', 'ss3', 'sh1', 'sh2', 'sh3', 'sl1', 'sl2', 'sl3', 'sf1', 'sf2', 'sf3'])
     if (plan.vis[k]) vis(k, withBlink(F[k]));
   for (const [k, c] of Object.entries(tails)) if (plan.vis[k]) vis(k, c.body);
-  css += '.hb{opacity:0;animation:hb 4.7s steps(1,end) infinite}@keyframes hb{0%{opacity:0}91%{opacity:1}94%{opacity:0}}';
+  css += BLINK_CSS;
 
   const catX = 300, sy = S.GY * CELL - M.TOP * CELL;
   const shadow = `<ellipse cx="${catX + M.OX * CELL - 6}" cy="${S.GY * CELL + 1}" rx="42" ry="3" fill="#000" opacity=".35"/>`;
@@ -313,4 +316,4 @@ ${hang ? X.STRING : ''}${fx.map(f => f.front || '').join('')}
   return { svg, css, L, scenes: names };
 }
 
-module.exports = { renderStage };
+module.exports = { renderStage, buildFrames, cycle, BLINK_CSS };

@@ -91,7 +91,7 @@ function sky(r, day = false) {
 }
 
 // Dark city silhouettes with scattered lit windows.
-function skyline(w, base, { r, minH, maxH, minW, maxW, cols, lit = 0.3, tanks = false, haze = 0 }) {
+function skyline(w, base, { r, minH, maxH, minW, maxW, cols, lit = 0.3, tanks = false, haze = 0, lights = null }) {
   const cv = canvas(), fade = c => mix(c, HORIZON, haze);
   let x = -2;
   while (x < w) {
@@ -105,7 +105,7 @@ function skyline(w, base, { r, minH, maxH, minW, maxW, cols, lit = 0.3, tanks = 
     if (r() < 0.25) { const ah = ri(r, 4, 10); cv.rect(x + ri(r, 1, bw - 2), top - ah, 1, ah, fade(c)); }
     const sx = bw > 9 ? 3 : 2;
     for (let wy = top + 2; wy < Math.min(base + 6, VH); wy += 3)
-      for (let wx = x + 2; wx < x + bw - 1; wx += sx) if (r() < lit) cv.px(wx, wy, fade(pick(r, LIGHTS)));
+      for (let wx = x + 2; wx < x + bw - 1; wx += sx) if (r() < lit) cv.px(wx, wy, fade(pick(r, lights || LIGHTS)));
     x += bw + ri(r, 0, 2);
   }
   return cv.svg();
@@ -420,4 +420,4 @@ const SCENES = { rooftop, balcony, meadow, lake, sakura, snowfield, seaside };
 // Ledges get a hanging tail when she lies down; ground gets a loaf.
 const KIND = { rooftop: 'ledge', balcony: 'ledge', seaside: 'ledge', meadow: 'ground', lake: 'ground', sakura: 'ground', snowfield: 'ground' };
 
-module.exports = { VW, VH, GY, SCENES, KIND, sky, rng, pick, ri, canvas, fall, mix, hex, toHex };
+module.exports = { VW, VH, GY, SCENES, KIND, sky, skyline, rng, pick, ri, canvas, fall, mix, hex, toHex };
