@@ -1,7 +1,8 @@
-// assets/stickers/<login>.svg: a "friend of Billo" card for each visitor, with a cat coloured from their username.
+// assets/stickers/<login>.svg: a "friend of Billo" window for each visitor, with a cat coloured from their username.
 // Visitors paste it into their own README; it links back to this profile.
 const M = require('./scene/cat-model');
-const { C, esc } = require('./lib');
+const B = require('./building');
+const { BLINK_CSS } = require('./scene/stage');
 
 const hash = s => { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 const hslHex = (h, s, l) => {
@@ -25,28 +26,29 @@ function palette(user) {
   };
 }
 
+// A window of the building with the visitor's own cat in it, and their nameplate beside it.
 function renderSticker({ user, no, visits, since, badges, avatar, profile }) {
-  const { hue, pal } = palette(user);
-  const accent = hslHex(hue, 0.85, 0.65), deep = hslHex(hue, 0.5, 0.1);
-  const f = M.frame(M.POSES.sitFront, { pal });
-  const pic = avatar ? avatar(344, 22, 5) : `<rect x="344" y="22" width="50" height="50" fill="${deep}"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="150" viewBox="0 0 420 150" font-family="'JetBrains Mono','Fira Code',Consolas,monospace">
-<style>.hb{opacity:0;animation:hb 4.7s steps(1,end) infinite}@keyframes hb{0%{opacity:0}91%{opacity:1}94%{opacity:0}}
-.bob{animation:bob 2.6s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-2px)}}
-.glow{animation:gl 3s ease-in-out infinite}@keyframes gl{50%{stroke-opacity:.2}}</style>
-<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${deep}"/><stop offset="1" stop-color="${C.bg}"/></linearGradient></defs>
-<rect class="glow" x="3" y="3" width="414" height="144" rx="14" fill="none" stroke="${accent}" stroke-width="5" stroke-opacity=".45"/>
-<rect x="3" y="3" width="414" height="144" rx="14" fill="url(#bg)" stroke="${accent}" stroke-width="1.5"/>
-<ellipse cx="72" cy="131" rx="38" ry="4" fill="#000" opacity=".35"/>
-<g class="bob"><g transform="translate(-21 28) scale(3)" shape-rendering="crispEdges">${f.body}<g class="hb">${f.blink}</g></g></g>
-<rect x="341" y="19" width="56" height="56" fill="none" stroke="${accent}" stroke-opacity=".6"/>${pic}
-<text x="150" y="40" font-size="20" font-weight="700" fill="${C.text}">@${esc(user.length > 15 ? user.slice(0, 14) + '…' : user)}</text>
-<text x="150" y="66" font-size="14" fill="${accent}" font-weight="700">friend of Billo #${no}</text>
-<text x="150" y="88" font-size="12" fill="${C.text}" opacity=".8">${visits} visit${visits === 1 ? '' : 's'} · since ${since.slice(0, 10)}</text>
-<text x="150" y="112" font-size="16">${badges.join(' ')}</text>
-<text x="150" y="134" font-size="11" fill="${C.pink}">feed her too → github.com/${esc(profile)}</text>
+  const { hue, pal } = palette(user), t = B.NIGHT, cv = B.canvas(), f = M.frame(M.POSES.sitFront, { pal });
+  const room = hslHex(hue + 180, 0.45, 0.62), roomLo = hslHex(hue + 180, 0.42, 0.52);
+  cv.rect(0, 0, 140, 50, t.wall); cv.rect(0, 0, 140, 1, t.slabHi); cv.rect(0, 1, 140, 2, t.slab); cv.rect(0, 3, 140, 1, t.slabLo);
+  cv.rect(0, 47, 140, 1, t.slabHi); cv.rect(0, 48, 140, 2, t.slab);
+  cv.rect(5, 7, 42, 36, '#3b2418'); cv.rect(5, 7, 42, 1, '#6b4630'); cv.rect(7, 9, 38, 32, room); cv.rect(7, 9, 38, 8, roomLo); cv.rect(4, 42, 44, 2, t.slabHi); cv.rect(4, 44, 44, 1, t.slabLo);
+  cv.rect(119, 8, 14, 14, '#3b2418');
+  badges.forEach((id, i) => B.icon(cv, id, 53 + i * 10, 31));
+  const pic = avatar ? avatar(363, 27, 3.0) : '';
+  const words = B.text(B.clip(user, 190, 'sign', B.SIGN.s), 159, 42, { font: 'sign', size: B.SIGN.s, fill: t.text })
+    + B.text(`Friend no. ${no} of Billo`, 159, 64, { font: 'bold', size: 15, fill: t.gold })
+    + B.text(`${visits} visit${visits === 1 ? '' : 's'} since ${new Date(since).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}`, 159, 84, { size: 14, fill: t.soft })
+    + B.text(`Feed her too: github.com/${profile}`, 159, 132, { size: 13, fill: t.soft });
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="150" viewBox="0 0 420 150">
+<title>${B.esc(user)} is friend no. ${no} of Billo the cat</title>
+<style>${BLINK_CSS}</style>
+<defs>${B.letterDefs(words)}</defs>
+${B.px(cv)}
+<g transform="translate(-12 21) scale(3)" shape-rendering="crispEdges">${f.body}<g class="hb">${f.blink}</g></g>
+${pic}${words}
 </svg>
 `;
 }
 
-module.exports = { renderSticker, palette };
+module.exports = { renderSticker };
