@@ -16,7 +16,7 @@ const DPR = 2; // device pixels per px, so the wax stays sharp
 
 // ---------- colours: plum paper or cream, and mostly pink, cream and gold crayons ----------
 const DARK = { paper: '#12030b', hot: '#ff2266', pink: '#ff6f91', pale: '#f6d3da', dim: '#7a4560', gold: '#ffcc33', lilac: '#b3a5cf', white: '#fff6f2', text: '#fff1ec', soft: '#dccbd0', faint: '#a48492', shade: '#3a1a30', bubble: '#fff3ea', said: '#2a0a18' };
-const LIGHT = { paper: '#fffaf3', hot: '#e3124f', pink: '#e8447a', pale: '#c98a9c', dim: '#c9aab2', gold: '#e5a100', lilac: '#75659c', white: '#ffffff', text: '#2a0f1c', soft: '#54404a', faint: '#8d7480', shade: '#ecd9d6', bubble: '#ffffff', said: '#2a0f1c' };
+const LIGHT = { paper: '#fffaf3', hot: '#e3124f', pink: '#e8447a', pale: '#c98a9c', dim: '#c9aab2', gold: '#bf8300', lilac: '#75659c', white: '#ffffff', text: '#2a0f1c', soft: '#54404a', faint: '#7d6470', shade: '#ecd9d6', bubble: '#ffffff', said: '#2a0f1c' };
 
 // ---------- shapes, as lists of [x, y] ----------
 // A smooth line through the points.
