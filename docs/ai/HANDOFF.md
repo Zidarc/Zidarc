@@ -5,7 +5,7 @@ Newest entry on top.
 ## 2026-12-24 · design, dev · the crayon page
 - **Done:** branch `pink-crayon`: the page drawn with the portfolio's crayon engine, Billo's pixel walk kept and extended to fourteen places, crayon visitors and stickers, new tests, README and DESIGN.md. The building is gone here but still on `billos-building`.
 - **Live:** merged into `main` on 2026-12-24 with Billo's meters set to 80.
-- **Open:** Ali is testing the buttons on the live page. The GitHub About text still describes the old terminal cards; the new line is waiting for Ali's yes.
+- **Open:** Ali is testing the buttons on the live page. The GitHub About text is updated.
 - **Note:** the `snake` workflow is removed, so the `output` branch is no longer used.
 - **Next:** dev, for whatever the test turns up.
 
