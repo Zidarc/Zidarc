@@ -1,6 +1,7 @@
 // The top of the building: Ali's name in rooftop letters with Billo keeping watch, and his flat right below.
 // Edit INTRO, SITE and FACTS here; everything else is drawing.
 const B = require('./building');
+const D = require('./decor');
 const S = require('./scene/scenes');
 const M = require('./scene/cat-model');
 const { buildFrames, cycle, BLINK_CSS } = require('./scene/stage');
@@ -35,6 +36,21 @@ function roof(c) {
   const far = S.skyline(W, P - 8, { r, minH: 10, maxH: 30, minW: 6, maxW: 14, cols: farCols, lit: 0.22, haze: day ? 0 : 0.15, lights: day && ['#c4d8e6'] });
   const mid = S.skyline(W, P + 2, { r, minH: 8, maxH: 24, minW: 14, maxW: 26, cols: midCols, lit: 0.28, tanks: true, lights: day && ['#bcd2e2', '#6f8da8'] });
 
+  // Landmarks: Quaid's mausoleum in white marble, and Habib Bank Plaza.
+  const far2 = B.canvas(), stone = day ? ['#eef3f5', '#ffffff', '#c5d2dc', '#8fa5b6'] : ['#2c3759', '#42507a', '#212a47', '#ffcf73'];
+  const mazar = (cx, g) => {
+    for (let j = 0; j <= 9; j++) { const half = Math.round(Math.sqrt(81 - (9 - j) * (9 - j))); far2.rect(cx - half, g - 28 + j, half * 2 + 1, 1, stone[0]); far2.rect(cx - half, g - 28 + j, Math.max(1, half - 3), 1, stone[1]); }
+    far2.rect(cx, g - 31, 1, 3, stone[1]); far2.rect(cx - 11, g - 18, 23, 1, stone[1]);
+    for (let j = 0; j < 17; j++) { const half = 10 + Math.floor(j / 5); far2.rect(cx - half, g - 17 + j, half * 2 + 1, 1, stone[0]); far2.rect(cx + half - 3, g - 17 + j, 4, 1, stone[2]); }
+    for (let j = 0; j < 12; j++) { const half = Math.min(4, Math.floor(j * 0.8)); far2.rect(cx - half, g - 12 + j, half * 2 + 1, 1, stone[3]); }
+    D.dither(far2, cx - 9, g - 6, 19, 6, stone[2], (_, j) => j * 0.4);
+  };
+  const plaza = (x, g) => { far2.rect(x, g - 48, 14, 48, stone[2]); far2.rect(x, g - 48, 3, 48, stone[0]); far2.rect(x + 3, g - 51, 8, 3, stone[2]); far2.rect(x + 6, g - 57, 1, 6, stone[2]); for (let k = 3; k < 46; k += 3) for (let i = 2; i < 13; i += 2) if (r() < 0.6) far2.px(x + i, g - 48 + k, day ? '#9fb4c4' : B.pick(r, t.cityLit)); };
+  if (phone) mazar(91, P); else { mazar(172, P); plaza(262, P); }
+  // Paper kites, and two crows on the sign.
+  const kite = (x, y, n, cols) => { let s = ''; const k = B.canvas(); for (let j = -n; j <= n; j++) { const half = n - Math.abs(j); k.rect(x - half, y + j, half, 1, j < 0 ? cols[0] : cols[1]); k.rect(x, y + j, half + 1, 1, j < 0 ? cols[1] : cols[0]); } for (let j = 0; j < 9; j++) k.px(x + [0, 1, 1, 0, -1, -1, 0, 1, 1][j], y + n + 1 + j, cols[2]); s = B.px(k); return s; };
+  const kites = phone ? [[22, 26, 5, ['#e2483d', '#ffd34d', '#fff3d6'], 'ka']] : [[180, 27, 6, ['#e2483d', '#ffd34d', '#fff3d6'], 'ka'], [104, 20, 4, ['#2fa07a', '#ff8fab', '#fff3d6'], 'kb']];
+
   // Roof clutter: water tank on its stand, a dish, an aerial and the washing line.
   const tank = (x, y) => {
     cv.rect(x + 1, y - 5, 1, 5, '#2a2422'); cv.rect(x + 14, y - 5, 1, 5, '#2a2422'); cv.rect(x, y - 6, 16, 1, '#5a4a40');
@@ -58,6 +74,9 @@ function roof(c) {
     for (let k = 0; k < P - by; k++) if (x + 17 < bx + bw) cv.px(x + Math.round((k / (P - by)) * 17), by + k, '#40322f');
   }
   cv.rect(bx, by, bw, 1, '#a07a5a'); cv.rect(bx, by + 1, bw, 1, '#5d4a44');
+  const crow = (x, y, f) => { const k = ['.kk...', 'okk...', '.kkkk.', '..kkkk', '...k..']; k.forEach((l, j) => [...l].forEach((q, i) => { if (q !== '.') crows.px(x + (f ? 5 - i : i), y - 5 + j, q === 'o' ? '#8a90a0' : day ? '#2b2f3d' : '#05060b'); })); };
+  const crows = B.canvas(), capY = Math.round((ny - ((size * 75) / 1400) * 10) / CELL);
+  crow(Math.round((nx + measure('Ali ', 'sign', size)) / CELL), capY, true); if (!phone) crow(Math.round((nx + measure('Ali Hussa', 'sign', size)) / CELL) + 14, capY + 4, false);
   if (phone) { tank(7, P); aerial(102, P); } else { tank(236, P); dish(186, P); aerial(259, P); }
 
   // Parapet.
@@ -76,10 +95,10 @@ function roof(c) {
     + B.lettering('ain', nx + before + measure('s', 'sign', size), ny, size, letters);
   return {
     open: true, h, defs: sky.defs, freeze: billo.freeze,
-    css: `${sky.css}${billo.css}.loose{animation:loose 9s steps(1,end) infinite}@keyframes loose{0%,82%,86%,91%,100%{opacity:1}80%,84%,88%{opacity:.25}}`,
+    css: `${sky.css}${billo.css}.ka{animation:kite 7s ease-in-out infinite}.kb{animation:kite 9s ease-in-out -4s infinite}@keyframes kite{25%{transform:translate(9px,-6px)}50%{transform:translate(15px,3px)}75%{transform:translate(3px,6px)}}.loose{animation:loose 9s steps(1,end) infinite}@keyframes loose{0%,82%,86%,91%,100%{opacity:1}80%,84%,88%{opacity:.25}}`,
     under: `<g transform="translate(${dx * CELL} 0)">${sky.svg}</g><rect y="240" width="${W * CELL}" height="${h * CELL - 240}" fill="${t.sky[4]}"/>
-<g transform="scale(3)" shape-rendering="crispEdges">${far}${mid}</g>${B.px(base)}`,
-    svg: `${sign}${B.px(plate)}${B.lettering(SITE, px0 * CELL + 15, (py0 + 9) * CELL - 2, SIGN.s, B.PAINT.gold)}${intro.svg}${billo.svg}`,
+<g transform="scale(3)" shape-rendering="crispEdges">${far}${mid}</g>${B.px(far2)}${kites.map(([x, y, n, cols, cls]) => `<g class="${cls}">${kite(x, y, n, cols)}</g>`).join('')}${B.px(base)}`,
+    svg: `${sign}${B.px(crows)}${B.px(plate)}${B.lettering(SITE, px0 * CELL + 15, (py0 + 9) * CELL - 2, SIGN.s, B.PAINT.gold)}${intro.svg}${billo.svg}`,
   };
 }
 
@@ -90,6 +109,7 @@ function flat(c) {
   cv.rect(x - 2, y - 2, rw + 4, rh + 4, '#3b2418'); cv.rect(x - 2, y - 2, rw + 4, 1, '#6b4630');
   cv.rect(x, y, rw, rh, '#d69a55'); cv.rect(x, y, rw, 9, '#c4874a'); cv.rect(x, y + rh - 9, rw, 9, '#7c4a2c'); cv.rect(x, y + rh - 9, rw, 1, '#a0683f');
   for (let k = 6; k < rw; k += 13) cv.rect(x + k, y + rh - 8, 1, 8, '#6b3e24');
+  D.dither(cv, x, y + 9, rw, 8, '#c4874a', (_, j) => 0.85 - j * 0.85); D.dither(cv, x, y + rh - 14, rw, 5, '#b8743c', (_, j) => 0.15 + j * 0.5); D.dither(cv, x, y + rh - 4, rw, 4, '#5a3420', (_, j) => 0.2 + j * 0.5);
   // Shelf of books, poster, lamp.
   cv.rect(x + 5, y + 14, 26, 1, '#5a3420'); cv.rect(x + 5, y + 24, 26, 1, '#5a3420');
   const books = ['#a92c2c', '#12666a', '#f0b13c', '#63294f', '#f3e2bd', '#24603a'];
