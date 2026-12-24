@@ -6,7 +6,12 @@
 ## Decisions
 | Date | Decision | Why |
 |---|---|---|
-| 2026-12-24 | Replace the terminal theme with one pixel-art apartment block | Billo's world was already the most original thing here; a terminal is what most developer profiles do |
+| 2026-12-24 | **Crayon page instead of the building** | Ali: the building looked like AI and the graphs too. The crayon cats look human and match the portfolio |
+| 2026-12-24 | Keep the pixel walk, and add seven places to it | Ali wants the original walk with its changing scenes to stay |
+| 2026-12-24 | Rub the walk's edges into the paper instead of framing it | Two styles in one page need a transition, not a border |
+| 2026-12-24 | The walk keeps its own colours | A first version tinted everything pink; Ali liked the plum but not the pink |
+| 2026-12-24 | No meters, stats charts or contribution snake | One sentence says the same thing; the old versions are on the `billos-building` branch |
+| 2026-12-24 | ~~Replace the terminal theme with one pixel-art apartment block~~ (dropped) | Billo's world was already the most original thing here; a terminal is what most developer profiles do |
 | 2026-12-24 | Every floor is its own image | Each project, win and button can be its own link |
 | 2026-12-24 | Separate phone layouts through `<picture>` | GitHub keeps `max-width` media queries; shrinking a desktop card can't work |
 | 2026-12-24 | Letters as outlines instead of embedded fonts | Embedded fonts sometimes rendered blank in README images |

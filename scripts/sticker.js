@@ -5,7 +5,7 @@ const K = require('./kitties');
 
 const W = 420, H = 150;
 function renderSticker({ user, no, visits, since, profile }) {
-  const v = K.visitorCat(user, no), s = sheet(W, H, 3), k = 0.6, q = wobbler(no);
+  const v = K.visitorCat(user, no), s = sheet(W, H, 3), k = v.pose === 'sit' ? 0.54 : 0.62, q = wobbler(no);
   s.from(user);
   s.line([[22, 131], [70, 129], [140, 132]], ink.dim, 3.4);
   s.draw(K[v.pose](K.coat(v.coat, false), v.mood), 82, 130 - K.FEET[v.pose] * k, { k, flip: v.flip, line: 2.8 });

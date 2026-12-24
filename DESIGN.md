@@ -1,45 +1,24 @@
-# Design: Billo's building
+# Design
 
-The profile is one Karachi apartment block at pixel scale. Ali's name stands on the roof with Billo next to it, every section is a floor, and the page ends at the chai stall on the street. It grew out of Billo's own world (rooftops, water tanks, the walk she already had), so the cat and the page finally live in the same place.
+One sheet of paper, drawn on in crayon by the person whose profile it is. In the middle of it a real little world is going on: Billo's walk.
 
 ## Rules
 
-- **Everything belongs to the building.** A new section is a new floor with a real object in it: a meter for a number, a jar for a share, a note for an event. No floating cards, no badges, no window chrome.
-- **One pixel size.** 1 cell = 3px. Lettering uses the `SIGN` sizes, which land the pixel font on whole pixels. Button icons are the one exception, at 2 cells.
-- **Shade with dithering,** never with gradients or blur: `dither()` in `decor.js` uses one fixed grid, so shaded areas always line up.
-- **Karachi, not a generic city.** Arched windows with coloured glass, balconies with washing, AC units, truck art on the big signs, bougainvillea up the drainpipe, Quaid's mausoleum and Habib Bank Plaza on the skyline.
-- **Kittens are cute, and drawn by hand.** Sprites in `kittens.js`: a big 22-cell head, big low eyes, pink ears and cheeks, a small body. One coat per kitten, outlined in a darker shade of its own fur. No plain black blobs, and nothing beside Billo's name.
-- **ASCII is only for things that really are typed:** the computer's `^.^` face in the study, and the kitties in the README text.
-- **Billo's flat is a cutaway.** Two rooms, each its own colour, side by side (stacked on a phone). Every object earns its place by being Karachi or being something a cat would do. Lamps are lit at night, and the window shows the same time of day as the rest of the block.
-- **Two times of day.** Dark theme is night, light theme is day. Interiors, paper and painted boards keep their colours in both.
-- **Two layouts.** Desktop is 840px wide, phones 360px. Phone floors are laid out again, not shrunk; body text is never below 14px in either.
-- **Text sits on something solid**, at 4.5:1 contrast or better. Check new colours against `wall` in both themes.
-- **Icons are drawn** in `ICONS`. No emoji in the artwork (they're fine in the bot's replies).
-- **Motion is ambient and small:** Billo, steam, bulbs, the rickshaw. Nothing hides content while it plays, and every moving floor has a `-still` copy for people who prefer less motion.
-- **Every join between floors has an edge:** a slab or a groove. On scaled screens a hairline of page shows through between images, and the edge hides it.
-- **Letters are outlines,** never `<text>` with a font name. README images can't load fonts.
+- **It has to look made by hand.** No cards, bars, charts, tables, badges or glowing panels on the page. If something needs a number, it goes in a sentence.
+- **Crayon and pixels meet, they don't sit side by side.** The walk has no frame. Its edges are rubbed into the paper (`rub()` in `paper.js`), its night sky starts in the colour of the paper, the sun and moon in it are crayon, and crayon kittens, a bowl and a string of lights overlap it.
+- **Plum, not pink everywhere.** The paper is dark plum (`#12030b`) or cream (`#fffaf3`). Pink is for the name, links and Billo. The other crayons are gold, lilac and cream. The places on the walk keep their own colours.
+- **There are two Billos and they are the same cat:** black, gold eyes, small pink nose. The crayon one has a pink outline.
+- **Written the way Ali talks.** Short, lower case, first person. Headings in crayon, everything else in Patrick Hand.
+- **Nothing beside Billo's name in her heading.**
 
-## Tokens (`scripts/building.js`)
+## How it's put together
 
-| Token | Night | Day | Used for |
-|---|---|---|---|
-| `wall` | `#1f322f` | `#cddcc0` | the block itself |
-| `slab` | `#51625c` | `#e9e4d6` | floors between sections, window sills |
-| `text` | `#f7ecd4` | `#1d2b24` | body text and headings |
-| `soft` | `#b9cbb8` | `#40564a` | secondary text |
-| `gold` | `#ffc857` | `#7d4a00` | labels, dates, tech lists |
+- Text is drawn as outlines, because README images can't load fonts.
+- A stretch of page is drawn on one sheet and cut into images, so each project and button can be its own link and a cat can sit across a cut.
+- Everything exists four times: dark and light paper, desktop (846px) and phone (390px, with its own layout). Moving pictures also have a still copy for people who ask for less motion.
+- Same seed, same drawing. If nothing changed, the file doesn't change either.
+- The alt text of a picture is the words in it.
 
-Painted boards (`PAINT`): `red`, `teal`, `gold`, `plum`, `green`, each with a background, a rim, a shade and a lettering colour.
+## Adding a place to the walk
 
-**Type:** Jersey 10 for signs and headings, Atkinson Hyperlegible Next for everything you read. Atkinson was made for low-vision readers, which suits a profile with Ishara on it. Its slashed zero is replaced with a plain one, because dates looked odd.
-
-## Adding a floor
-
-1. Write a `draw(c)` function and pass it to `floor(name, title, draw)`. Draw pixels on `c.cv` in cells and place text in px between `c.L` and `c.R`. Handle `c.phone`; use `c.t` for colours.
-2. Write the `title` as the alt text: say what the floor tells you, not what it looks like.
-3. Add it to `FLOORS` in `scripts/readme.js`, and call it from `scripts/build.js`.
-4. Run `npm test`, then look at it in day, night and phone versions.
-
-## Voice
-
-Plain, first person, a little dry. Real numbers and real names only.
+Write a function in `scripts/scene/places.js` that takes a random generator and how far she walks, and returns layers with how fast each one scrolls (1 is the ground, smaller is further away). She always walks on row 56 of 80. Add something for her to say in `stage.js`. `npm test` draws every place by day and by night.
