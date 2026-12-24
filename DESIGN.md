@@ -5,10 +5,10 @@ The profile is one Karachi apartment block at pixel scale. Ali's name stands on 
 ## Rules
 
 - **Everything belongs to the building.** A new section is a new floor with a real object in it: a meter for a number, a jar for a share, a note for an event. No floating cards, no badges, no window chrome.
-- **One pixel size.** 1 cell = 3px. Lettering uses the `SIGN` sizes, which land the pixel font on whole pixels. Two exceptions: button icons are 2 cells, and the mural's ASCII is finer because it's a painting.
+- **One pixel size.** 1 cell = 3px. Lettering uses the `SIGN` sizes, which land the pixel font on whole pixels. Button icons are the one exception, at 2 cells.
 - **Shade with dithering,** never with gradients or blur: `dither()` in `decor.js` uses one fixed grid, so shaded areas always line up.
 - **Karachi, not a generic city.** Arched windows with coloured glass, balconies with washing, AC units, truck art on the big signs, bougainvillea up the drainpipe, Quaid's mausoleum and Habib Bank Plaza on the skyline.
-- **ASCII is what people draw on these walls.** One big mural, plus a small doodle where a heading leaves space: a lamp, a snake, a cup of chai, Billo peeking over the noticeboard. At most one per floor, and nothing beside Billo's name.
+- **ASCII means kitties.** Little typed Billos (`kitty()` in `ascii.js`): `/\_/\`, a face like `o.o` or `^.^`, black fur, pink cheeks, a `w` smile. Always typed at 3px, so characters are chunky and you can see each one. Four on the mural, one peeking over the noticeboard, one having chai. Cute, never dramatic, and nothing beside Billo's name.
 - **Two times of day.** Dark theme is night, light theme is day. Interiors, paper and painted boards keep their colours in both.
 - **Two layouts.** Desktop is 840px wide, phones 360px. Phone floors are laid out again, not shrunk; body text is never below 14px in either.
 - **Text sits on something solid**, at 4.5:1 contrast or better. Check new colours against `wall` in both themes.
