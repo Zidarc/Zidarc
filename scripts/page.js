@@ -10,7 +10,7 @@ const PROJECTS = [
   ['ishara', 'Ishara', 'helps blind and low-vision students get around campus. your phone spots what is in the way, then warns you with sound and vibration.'],
 ];
 const WINS = [
-  ['tankernow', 'gold', '*won* Buildathon 02 with [TankerNow]. it books water tankers.'],
+  ['tankernow', 'gold', '*won* the Designers Hackathon, Road to DevFest, with [TankerNow]. it books water tankers.'],
   ['tiny-fast', 'gold', "*won* Coders Cup '26 with [Tiny Fast], our campus as a tiny floating world."],
   ['coastlens', 'pale', '*runner-up* at NASA Space Apps Karachi with [CoastLens].'],
 ];
