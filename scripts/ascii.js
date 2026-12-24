@@ -1,58 +1,52 @@
-// ASCII art for the walls. Every character is a 6x10 pixel bitmap, so _ | / \ join up the way they do in a terminal
-// and the art looks the same on every device.
-const W = 6, H = 10;
-const rows = (from, ...r) => Array.from({ length: H }, (_, i) => r[i - from] || '......');
-const line = fn => Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => fn(x, y) ? '#' : '.').join(''));
-const paren = [4, 3, 2, 2, 2, 2, 2, 2, 3, 4];
-const BITMAP = {
-  '/': line((x, y) => x === 5 - Math.floor(y * 0.6)), '\\': line((x, y) => x === Math.floor(y * 0.6)),
-  '|': line(x => x === 2 || x === 3), _: line((x, y) => y === 9), '-': line((x, y) => y === 5), '=': line((x, y) => y === 3 || y === 6),
-  '(': line((x, y) => x === paren[y]), ')': line((x, y) => x === 5 - paren[y]),
-  '[': line((x, y) => (x === 1 || ((y === 0 || y === 9) && x > 1 && x < 5))), ']': line((x, y) => (x === 4 || ((y === 0 || y === 9) && x > 0 && x < 4))),
-  '<': rows(2, '....#.', '..##..', '##....', '..##..', '....#.'), '>': rows(2, '.#....', '..##..', '....##', '..##..', '.#....'),
-  '^': rows(1, '..##..', '.#..#.', '#....#'), '~': rows(4, '.##...', '#..#.#', '....#.'),
-  '.': rows(7, '..##..', '..##..'), ',': rows(7, '..##..', '..##..', '..#...'), "'": rows(0, '..##..', '..##..', '..#...'), '`': rows(0, '.##...', '..##..', '...#..'),
-  ':': rows(2, '..##..', '..##..', '......', '......', '..##..', '..##..'), ';': rows(2, '..##..', '..##..', '......', '......', '..##..', '..#...'), '"': rows(0, '.#..#.', '.#..#.', '.#..#.'),
-  '*': rows(2, '..#...', '#.#.#.', '.###..', '#.#.#.', '..#...'), '+': rows(3, '..##..', '..##..', '######', '..##..', '..##..'),
-  '#': rows(1, '.#..#.', '######', '.#..#.', '.#..#.', '######', '.#..#.', '.#..#.'), '%': rows(1, '##...#', '##..#.', '...#..', '..#...', '.#..##', '#...##'),
-  '@': rows(1, '.####.', '#....#', '#.##.#', '#.##.#', '#.###.', '#.....', '.####.'), '&': rows(1, '.##...', '#..#..', '.##...', '##.#.#', '#..##.', '.##.##'),
-  o: rows(4, '.####.', '#....#', '#....#', '#....#', '.####.'), O: rows(1, '.####.', '#....#', '#....#', '#....#', '#....#', '#....#', '#....#', '.####.'),
-  v: rows(4, '#....#', '#....#', '.#..#.', '.#..#.', '..##..'), w: rows(4, '#....#', '#....#', '#.##.#', '#.##.#', '.#..#.'), x: rows(4, '#....#', '.#..#.', '..##..', '.#..#.', '#....#'),
-  Y: rows(1, '#....#', '#....#', '.#..#.', '..##..', '..##..', '..##..', '..##..', '..##..'), '!': rows(1, '..##..', '..##..', '..##..', '..##..', '......', '..##..', '..##..'),
-};
-const runs = g => g.map((r, y) => [...r.matchAll(/#+/g)].map(m => `M${m.index} ${y}h${m[0].length}v1h${-m[0].length}z`).join('')).join('');
-const ID = ch => `asc${ch.codePointAt(0)}`;
-
-// lines at x, y (px, top left); k is the px size of one font pixel. paint(ch, col, row) may give a character its own
-// colour (falsy: use fill) and a class can be attached to a colour by returning 'colour class'.
-// bold: lines one building cell (3px) thick, for doodles straight on the wall.
-function ascii(lines, x, y, { k = 1.5, fill, bold = false, paint = () => null }) {
-  const by = new Map();
-  lines.forEach((l, row) => [...l].forEach((ch, col) => {
-    if (ch === ' ') return;
-    if (!BITMAP[ch]) throw new Error(`ascii: no bitmap for ${ch}`);
-    const key = paint(ch, col, row) || fill;
-    by.set(key, (by.get(key) || '') + `<use href="#${ID(ch)}"${col ? ` x="${col * W}"` : ''}${row ? ` y="${row * H}"` : ''}/>`);
-  }));
-  return `<g transform="translate(${x} ${y}) scale(${k})" shape-rendering="crispEdges">${[...by].map(([key, s]) => { const [col, cls] = key.split(' '); return `<g fill="${col}"${bold ? ` stroke="${col}" stroke-width="1"` : ''}${cls ? ` class="${cls}"` : ''}>${s}</g>`; }).join('')}</g>`;
-}
-// The solid shape inside a drawing's outline, so it can be painted in. Outside is whatever a flood from the border can
-// reach; the lines are thickened first, because characters don't quite touch. sealed: nothing gets in from below.
-function shape(lines, x, y, { k = 1.5, fill, sealed = false } = {}) {
-  const PAD = 5, T = 3, w = Math.max(...lines.map(l => l.length)) * W + PAD * 2, h = lines.length * H + PAD * 2;
-  const ink = new Uint8Array(w * h), fat = new Uint8Array(w * h), out = new Uint8Array(w * h);
-  lines.forEach((l, r) => [...l].forEach((ch, c) => BITMAP[ch]?.forEach((bits, j) => [...bits].forEach((b, i) => { if (b === '#') ink[(PAD + r * H + j) * w + PAD + c * W + i] = 1; }))));
-  for (let j = T; j < h - T; j++) for (let i = T; i < w - T; i++) if (ink[j * w + i]) for (let q = -T; q <= T; q++) fat.fill(1, (j + q) * w + i - T, (j + q) * w + i + T + 1);
-  if (sealed) fat.fill(1, w * (h - PAD));
-  const todo = [0, w - 1];
-  while (todo.length) { const i = todo.pop(); if (out[i] || fat[i]) continue; out[i] = 1; const px = i % w; if (px) todo.push(i - 1); if (px < w - 1) todo.push(i + 1); if (i >= w) todo.push(i - w); if (i < w * (h - 1)) todo.push(i + w); }
-  // Let the outside back in up to the lines themselves.
-  const edge = new Uint8Array(out);
-  for (let n = 0; n < T; n++) { const prev = new Uint8Array(edge); prev.forEach((v, i) => { if (!v) return; for (const d of [1, -1, w, -w]) if (i + d >= 0 && i + d < w * h && !ink[i + d]) edge[i + d] = 1; }); }
+// ASCII art, typed in the classic 5x7 terminal font. At k = 3 one font pixel is one cell of the building, so the
+// characters are as chunky as everything else and you can still see every one of them.
+const W = 6, H = 9; // one character cell, in font pixels
+// The classic 5x7 terminal font, from space to ~: five columns per character, lowest bit at the top.
+const FONT = `0000000000 00005F0000 0007000700 147F147F14 242A7F2A12 2313086462 3649562050 0008070300 001C224100 0041221C00
+2A1C7F1C2A 08083E0808 0080703000 0808080808 0000606000 2010080402 3E5149453E 00427F4000 7249494946 2141494D33
+1814127F10 2745454539 3C4A494931 4121110907 3649494936 464949291E 0000140000 0040340000 0008142241 1414141414
+0041221408 0201590906 3E415D594E 7C1211127C 7F49494936 3E41414122 7F4141413E 7F49494941 7F09090901 3E41415173
+7F0808087F 00417F4100 2040413F01 7F08142241 7F40404040 7F021C027F 7F0408107F 3E4141413E 7F09090906 3E4151215E
+7F09192946 2649494932 03017F0103 3F4040403F 1F2040201F 3F4038403F 6314081463 0304780403 6159494D43 007F414141
+0204081020 004141417F 0402010204 4040404040 0003070800 2054547840 7F28444438 3844444428 384444287F 3854545418
+00087E0902 18A4A49C78 7F08040478 00447D4000 2040403D00 7F10284400 00417F4000 7C04780478 7C08040478 3844444438
+FC18242418 18242418FC 7C08040408 4854545424 04043F4424 3C4040207C 1C2040201C 3C4030403C 4428102844 4C9090907C
+4464544C44 0008364100 0000770000 0041360800 0201020402`.split(/\s+/).map(h => h.match(/../g).map(b => parseInt(b, 16)));
+const on = (ch, x, y) => x < 5 && y < 8 && !!((FONT[ch.charCodeAt(0) - 32][x] >> y) & 1);
+const glyph = id => {
+  const ch = String.fromCharCode(+id.slice(3));
   let d = '';
-  for (let j = PAD; j < h - PAD; j++) { let s = -1; for (let i = 0; i <= w; i++) { const on = i < w && !edge[j * w + i]; if (on && s < 0) s = i; if (!on && s >= 0) { d += `M${s - PAD} ${j - PAD}h${i - s}v1h${s - i}z`; s = -1; } } }
-  return `<path transform="translate(${x} ${y}) scale(${k})" shape-rendering="crispEdges" fill="${fill}" d="${d}"/>`;
-}
-const glyph = id => runs(BITMAP[String.fromCodePoint(+id.slice(3))]);
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 5; x++) if (on(ch, x, y)) { let n = 1; while (on(ch, x + n, y)) n++; d += `M${x} ${y}h${n}v1h${-n}z`; x += n; }
+  return d;
+};
 
-module.exports = { ascii, shape, glyph, ASCII_W: W, ASCII_H: H };
+// lines at x, y (px, top left). paint(ch, col, row) can give a character its own colour, or 'colour class' to animate it.
+function ascii(lines, x, y, { k = 3, fill, paint = () => null }) {
+  const by = new Map();
+  lines.forEach((l, r) => [...l].forEach((ch, c) => {
+    if (ch === ' ') return;
+    const key = paint(ch, c, r) || fill;
+    by.set(key, (by.get(key) || '') + `<use href="#asc${ch.charCodeAt(0)}" x="${c * W}" y="${r * H}"/>`);
+  }));
+  return `<g transform="translate(${x} ${y}) scale(${k})" shape-rendering="crispEdges">${[...by].map(([key, g]) => { const [col, cls] = key.split(' '); return `<g fill="${col}"${cls ? ` class="${cls}"` : ''}>${g}</g>`; }).join('')}</g>`;
+}
+
+// ---------- kitties ----------
+// A typed Billo: ears, a face like o.o or ^.^, and feet. Drawn as a black cat with the characters on top.
+// cv takes the black shape; gx, gy: top left in cells. Without feet she's peeking over something.
+const LINE = '#b9bdf2';
+function kitty(cv, gx, gy, face, feet, { blink = false } = {}) {
+  const fur = '#14111f', x = gx, y = gy;
+  for (const ex of [11, 29]) for (let j = 0; j < 9; j++) cv.rect(x + ex - Math.ceil(j * 0.75), y + j, Math.ceil(j * 0.75) * 2 + 1, 1, fur);
+  for (const [ex, d] of [[11, 0], [29, 0]]) for (let j = 4; j < 8; j++) cv.rect(x + ex + d - Math.floor((j - 3) / 2), y + j, Math.floor((j - 3) / 2) * 2 + 1, 1, '#ff9db5');
+  [[7, 4, 33], [8, 2, 37], [9, 1, 39], [10, 0, 41], [16, 1, 39], [17, 2, 37], [18, 4, 33]].forEach(([j, a, w], i, all) => { for (let q = j; q < (all[i + 1]?.[0] ?? j + 1); q++) cv.rect(x + a, y + q, w, 1, fur); });
+  if (feet) { const loaf = feet[0] === '(' ? 3 : 0; cv.rect(x + 5 - loaf, y + 19, 31 + loaf * 2, 7, fur); cv.rect(x + 4 - loaf, y + 20, 33 + loaf * 2, 5, fur); }
+  for (const bx of [8, 30]) cv.rect(x + bx, y + 15, 3, 1, '#ff7d9c');
+  const lines = [' /\\_/\\ ', `( ${face} )`, ...(feet ? [feet] : [])];
+  const paint = (ch, c, r) => r === 1 && (c === 2 || c === 4) ? `#ffd25a${blink ? ' open' : ''}` : r === 1 && c === 3 ? '#ff9db5' : r === 2 && ch === 'w' ? '#ff9db5' : null;
+  // Blinking swaps her eyes for dashes.
+  return ascii(lines, gx * 3, gy * 3, { fill: LINE, paint }) + (blink ? ascii(['', '  - -  '], gx * 3, gy * 3, { fill: '#ffd25a', paint: () => '#ffd25a shut' }) : '');
+}
+const KITTY_CSS = '.shut{opacity:0}.open{animation:open 4.1s steps(1,end) infinite}.shut{animation:shut 4.1s steps(1,end) infinite}@keyframes open{92%{opacity:0}97%{opacity:1}}@keyframes shut{92%{opacity:1}97%{opacity:0}}';
+
+module.exports = { ascii, glyph, kitty, KITTY_CSS };

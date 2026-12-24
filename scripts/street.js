@@ -32,15 +32,6 @@ const QUOTES = [
   ['meow.', 'Billo, resident cat'],
 ];
 
-const CHAI = [
-  '    )  (  )     ',
-  '   (  )  (      ',
-  ' ._________.   ',
-  ' |         |-. ',
-  ' |  ^ v ^  | | ',
-  ' |         |-\' ',
-  '  `._____.\'    ',
-];
 const GINGER = { 0: '#7a3a10', 1: '#b05a1a', 2: '#d67a2a', 3: '#ec9a47', 4: '#ffcf96', e: '#a5e07c', E: '#5fa843' };
 
 // The stall: striped awning, painted board, counter with a steaming kettle and glasses. x: left cell, g: ground row.
@@ -93,8 +84,11 @@ const street = (quote, author) => c => {
   const f = M.frame(M.POSES.sitFront, { pal: GINGER });
   svg += `<g transform="translate(${(catX - M.OX) * CELL} ${(g - M.TOP) * CELL}) scale(${CELL})" shape-rendering="crispEdges">${f.body}<g class="hb">${f.blink}</g></g>`;
 
-  // The menu, in ASCII on the wall. Only where there's room for it.
-  if (!phone) svg += B.ascii(CHAI, R - 15 * 9 - 30, g * CELL - 109, { bold: true, fill: t.chalk, paint: (q, x, y) => y < 2 ? t.soft : y === 4 && x > 2 && x < 10 ? t.gold : null });
+  // Billo's down here too, sharing a cup. Only where there's room.
+  if (!phone) {
+    const kx = Math.round(R / CELL) - 70;
+    svg += B.kitty(cv, kx, g - 26, '^.^', ' > w < ') + B.ascii([' ) ) ', 'c[__]'], (kx + 40) * CELL, (g - 18) * CELL, { fill: t.gold, paint: (q, x, y) => y ? null : t.soft });
+  }
   const px = W - side - (phone ? 9 : 12); D.pot(cv, px, g, phone ? 9 : 12, phone ? 7 : 10);
 
   // Pavement and road run the full width, past our wall.
