@@ -1,7 +1,7 @@
-Fonts embedded in the SVGs, subset to the characters used. Both are under the SIL Open Font License 1.1.
+hand.json holds the outlines of Patrick Hand (https://fonts.google.com/specimen/Patrick+Hand), taken from the font
+file and rounded, so the page's text can be drawn as shapes. The font is under the SIL Open Font License 1.1:
 
-sign.woff2 (Jersey 10): Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jersey)
-body.woff2, bold.woff2 (Atkinson Hyperlegible Next): Copyright 2020-2024 The
+Copyright (c) 2010-2012 Patrick Wagesreiter (mail@patrickwagesreiter.at)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
@@ -21,7 +21,7 @@ with others.
 
 The OFL allows the licensed fonts to be used, studied, modified and
 redistributed freely as long as they are not sold by themselves. The
-fonts, including any derivative works, can be bundled, embedded,
+fonts, including any derivative works, can be bundled, embedded, 
 redistributed and/or sold with any software provided that any reserved
 names are not used by derivative works. The fonts and derivatives,
 however, cannot be released under any other type of license. The
