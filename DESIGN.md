@@ -5,8 +5,12 @@ One sheet of paper, drawn on in crayon by the person whose profile it is. In the
 ## Rules
 
 - **It has to look made by hand.** No cards, bars, charts, tables, badges or glowing panels on the page. If something needs a number, it goes in a sentence.
-- **Crayon and pixels meet, they don't sit side by side.** The walk has no frame. Its edges are rubbed into the paper (`rub()` in `paper.js`), its night sky starts in the colour of the paper, the sun and moon in it are crayon, and crayon kittens, a bowl and a string of lights overlap it.
-- **Plum, not pink everywhere.** The paper is dark plum (`#12030b`) or cream (`#fffaf3`). Pink is for the name, links and Billo. The other crayons are gold, lilac and cream. The places on the walk keep their own colours.
+- **One thing to look at per section.** If a section already has a drawing, it doesn't get a second one. Nothing is laid over Billo's walk.
+- **Crayon and pixels meet, they don't sit side by side.** The walk has no frame. Its edges are rubbed into the paper (`rub()` in `paper.js`), its night sky starts in the colour of the paper, and the sun and moon in it are crayon.
+- **What's drawn, moves a little.** Cats blink, sway and breathe; each project's drawing does a small version of what the project does. Slow and small, and never the text you're reading.
+- **Buttons look like buttons.**
+- **Cats are for the top three visitors.** Everyone else is a name on a list.
+- **Plum, not pink everywhere.** The paper is dark plum (`#12030b`) or cream (`#fffaf3`). Pink is for the name, links, buttons and Billo. The other crayons are gold, lilac and cream. The places on the walk keep their own colours.
 - **There are two Billos and they are the same cat:** black, gold eyes, small pink nose. The crayon one has a pink outline.
 - **Written the way Ali talks.** Short, lower case, first person. Headings in crayon, everything else in Patrick Hand.
 - **Nothing beside Billo's name in her heading.**

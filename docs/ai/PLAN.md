@@ -6,6 +6,8 @@
 ## Decisions
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-24 | Took out the watching kittens, photos, lights, bowl, badge marks and extra sentences; plain buttons; cats only for the top three visitors | Ali: too much going on, people shouldn't be overwhelmed |
+| 2026-12-24 | Crayon drawings move (`c.move` in `paper.js`, `K.live` in `kitties.js`) | Ali: the page felt static |
 | 2026-12-24 | **Crayon page instead of the building** | Ali: the building looked like AI and the graphs too. The crayon cats look human and match the portfolio |
 | 2026-12-24 | Keep the pixel walk, and add seven places to it | Ali wants the original walk with its changing scenes to stay |
 | 2026-12-24 | Rub the walk's edges into the paper instead of framing it | Two styles in one page need a transition, not a border |
