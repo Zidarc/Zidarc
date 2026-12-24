@@ -41,9 +41,9 @@ assert.ok(cat.info(st, at(20)).party && st.badges.friend9.includes('party'));
 
 st = fresh({ fullness: 100, happiness: 100 });
 cat.decay(st, at(60 * 24));
-assert.deepEqual([st.fullness, st.happiness], [64, 76]);
+assert.deepEqual([st.fullness, st.happiness], [88, 92]);
 for (let i = 1; i <= 24 * 6; i++) cat.decay(st, at(60 * 24 + i * 10));
-assert.deepEqual([st.fullness, st.happiness], [28, 52], 'lots of small refreshes cost the same as one long wait');
+assert.deepEqual([st.fullness, st.happiness], [76, 84], 'lots of small refreshes cost the same as one long wait');
 
 // ---------- floors ----------
 const long = 'a-very-long-github-username-of-39-chars';

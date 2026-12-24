@@ -36,8 +36,8 @@ const BADGES = {
   secret: { icon: '🔮', name: 'secret finder', desc: 'found a secret command' },
   regular: { icon: '💯', name: 'regular', desc: '50 visits' },
 };
-// Per hour; full to empty in roughly 2.5–4 days.
-const DECAY = { fullness: 1.5, happiness: 1 };
+// What she loses every 6 hours: full to hungry in about 5 days, full to empty in 8 (happiness in 12).
+const DECAY = { hours: 6, fullness: 3, happiness: 2 };
 // Ali's commits feed her too: per contribution, capped per refresh.
 const CODE_FEED = { per: 2, max: 24 };
 const clamp = v => Math.max(0, Math.min(100, Math.round(v)));
@@ -63,11 +63,11 @@ function norm(st) {
 const load = () => norm(JSON.parse(fs.readFileSync(STATE, 'utf8')));
 const save = st => fs.writeFileSync(STATE, JSON.stringify(st, null, 2) + '\n');
 
-// Counted in whole 2-hour steps, so nothing is lost to rounding however often this runs; `updated` keeps the remainder.
+// Counted in whole steps, so nothing is lost to rounding however often this runs; `updated` keeps the remainder.
 function decay(st, now) {
-  const step = 2 * 3600000, steps = Math.max(0, Math.floor((now - new Date(st.updated)) / step));
-  st.fullness = clamp(st.fullness - steps * 2 * DECAY.fullness);
-  st.happiness = clamp(st.happiness - steps * 2 * DECAY.happiness);
+  const step = DECAY.hours * 3600000, steps = Math.max(0, Math.floor((now - new Date(st.updated)) / step));
+  st.fullness = clamp(st.fullness - steps * DECAY.fullness);
+  st.happiness = clamp(st.happiness - steps * DECAY.happiness);
   st.updated = new Date(new Date(st.updated).getTime() + steps * step).toISOString();
 }
 

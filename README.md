@@ -29,7 +29,7 @@
 
 Billo is a virtual cat who lives in this repo. Press **Feed**, **Play** or **Pet** above, then **Create** on the issue that opens. A bot applies your visit, redraws her floor, answers with a GIF and closes the issue.
 
-- **She has real needs.** She gets hungry and bored over a few days, and sleeps from 1 to 7 am Karachi time. My commits feed her too.
+- **She has real needs.** She gets hungry after about five days without a visit and bored a few days later, and sleeps from 1 to 7 am Karachi time. My commits feed her too.
 - **Her world is live.** When it rains in Karachi it rains on her walk, and she dresses up for Eid, 14 August, Halloween and winter.
 - **Ten visits in a day** throw her a party that lasts 24 hours.
 - **You become a neighbour.** Your avatar goes up on her wall as pixel art, and you get a sticker for your own README.
