@@ -2,6 +2,11 @@
 
 Newest entry on top.
 
+## 2026-12-24 · dev · less lag
+- **Done:** the moving pictures were repainting 60 times a second. Now everything changes on a shared 0.07 s beat, scenery is pixel images and text lines are single shapes. On an Intel UHD 620 the page's graphics load went from 100-118% to 12-19%.
+- **Decisions:** 14 changes a second for what travels (the camera, the crayon, the runner), 7 for the rest. Smoother costs more, because every change repaints the whole picture.
+- **Next:** dev, for whatever Ali's test of the buttons turns up.
+
 ## 2026-12-24 · design, dev · the crayon page
 - **Done:** branch `pink-crayon`: the page drawn with the portfolio's crayon engine, Billo's pixel walk kept and extended to fourteen places, crayon visitors and stickers, new tests, README and DESIGN.md. The building is gone here but still on `billos-building`.
 - **Live:** merged into `main` on 2026-12-24 with Billo's meters set to 80.

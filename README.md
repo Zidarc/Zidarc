@@ -47,6 +47,7 @@ Every picture here is an SVG drawn by plain Node.js scripts. The crayon is real 
 - Her walk is in `scripts/scene/`: her poses, the places, the weather and the seasons.
 - The crayon cats are in `scripts/kitties.js`.
 - The paper, the text and the scissors that cut a drawing into pictures are in `scripts/paper.js`, on top of the crayon engine in `scripts/crayon/`.
+- `scripts/beat.js` and `scripts/pixels.js` keep the moving pictures light, so the page doesn't lag.
 - The numbers at the bottom come from the GitHub API, in `scripts/stats.js`.
 
 Everything is drawn four times: on dark and on light paper (it follows your GitHub theme), for desktop and for phones. If your system asks for less motion, you get still pictures. GitHub Actions redraws the page every 3 hours and after every visit to Billo. [DESIGN.md](DESIGN.md) has the thinking behind the look.

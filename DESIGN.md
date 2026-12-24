@@ -20,6 +20,7 @@ One sheet of paper, drawn on in crayon by the person whose profile it is. In the
 - Text is drawn as outlines, because README images can't load fonts.
 - A stretch of page is drawn on one sheet and cut into images, so each project and button can be its own link and a cat can sit across a cut.
 - Everything exists four times: dark and light paper, desktop (846px) and phone (390px, with its own layout). Moving pictures also have a still copy for people who ask for less motion.
+- **Cheap to show.** A browser repaints a whole picture whenever anything in it changes, so everything that moves changes on one shared beat (`scripts/beat.js`), Billo's scenery becomes small pixel images (`scripts/pixels.js`), and a line of text is a single shape. Write normal CSS animations; they're put on the beat when the picture is saved, and `npm test` fails if one isn't.
 - Same seed, same drawing. If nothing changed, the file doesn't change either.
 - The alt text of a picture is the words in it.
 
