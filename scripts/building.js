@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { rng, ri, pick } = require('./scene/scenes');
 const D = require('./decor');
-const { ascii, glyph, kitty, KITTY_CSS } = require('./ascii');
+const { ascii, glyph } = require('./ascii');
 
 const ROOT = path.join(__dirname, '..');
 const ASSETS = process.env.ASSETS_DIR || path.join(ROOT, 'assets');
@@ -173,7 +173,7 @@ const iconW = name => ICONS[name][0].length;
 
 // ---------- output ----------
 // How thick the bougainvillea is on each floor: it starts in a pot on the street and gives up near the shops.
-const GROWTH = [[/^street/, 1], [/^board/, 0.95], [/^snake/, 0.8], [/^meters/, 0.7], [/^neighbours/, 0.55], [/^btn|^billo/, 0.42], [/^mural/, 0.3], [/^win-coast/, 0.24], [/^win-/, 0.16], [/^sign-wins/, 0.1]];
+const GROWTH = [[/^street/, 1], [/^board/, 0.95], [/^snake/, 0.8], [/^meters/, 0.7], [/^neighbours/, 0.55], [/^btn|^billo/, 0.42], [/^flat/, 0.3], [/^win-coast/, 0.24], [/^win-/, 0.16], [/^sign-wins/, 0.1]];
 const file = (name, day, phone, still) => `${name}${day ? '-day' : ''}${phone ? '-phone' : ''}${still ? '-still' : ''}.svg`;
 const px = (cv, attrs = '') => `<g transform="scale(${CELL})" shape-rendering="crispEdges"${attrs}>${cv.svg()}</g>`;
 
@@ -219,5 +219,5 @@ ${out.svg || ''}
 
 module.exports = {
   ROOT, ASSETS, CELL, NIGHT, DAY, PAINT, SIGN, INK, ICONS, esc, measure, text, wrap, clip, para, letterDefs,
-  neighbours, wall, slab, board, lettering, ascii, kitty, KITTY_CSS, icon, iconW, px, file, floor, canvas, rng, ri, pick,
+  neighbours, wall, slab, board, lettering, ascii, icon, iconW, px, file, floor, canvas, rng, ri, pick,
 };

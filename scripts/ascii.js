@@ -31,22 +31,4 @@ function ascii(lines, x, y, { k = 3, fill, paint = () => null }) {
   return `<g transform="translate(${x} ${y}) scale(${k})" shape-rendering="crispEdges">${[...by].map(([key, g]) => { const [col, cls] = key.split(' '); return `<g fill="${col}"${cls ? ` class="${cls}"` : ''}>${g}</g>`; }).join('')}</g>`;
 }
 
-// ---------- kitties ----------
-// A typed Billo: ears, a face like o.o or ^.^, and feet. Drawn as a black cat with the characters on top.
-// cv takes the black shape; gx, gy: top left in cells. Without feet she's peeking over something.
-const LINE = '#b9bdf2';
-function kitty(cv, gx, gy, face, feet, { blink = false } = {}) {
-  const fur = '#14111f', x = gx, y = gy;
-  for (const ex of [11, 29]) for (let j = 0; j < 9; j++) cv.rect(x + ex - Math.ceil(j * 0.75), y + j, Math.ceil(j * 0.75) * 2 + 1, 1, fur);
-  for (const [ex, d] of [[11, 0], [29, 0]]) for (let j = 4; j < 8; j++) cv.rect(x + ex + d - Math.floor((j - 3) / 2), y + j, Math.floor((j - 3) / 2) * 2 + 1, 1, '#ff9db5');
-  [[7, 4, 33], [8, 2, 37], [9, 1, 39], [10, 0, 41], [16, 1, 39], [17, 2, 37], [18, 4, 33]].forEach(([j, a, w], i, all) => { for (let q = j; q < (all[i + 1]?.[0] ?? j + 1); q++) cv.rect(x + a, y + q, w, 1, fur); });
-  if (feet) { const loaf = feet[0] === '(' ? 3 : 0; cv.rect(x + 5 - loaf, y + 19, 31 + loaf * 2, 7, fur); cv.rect(x + 4 - loaf, y + 20, 33 + loaf * 2, 5, fur); }
-  for (const bx of [8, 30]) cv.rect(x + bx, y + 15, 3, 1, '#ff7d9c');
-  const lines = [' /\\_/\\ ', `( ${face} )`, ...(feet ? [feet] : [])];
-  const paint = (ch, c, r) => r === 1 && (c === 2 || c === 4) ? `#ffd25a${blink ? ' open' : ''}` : r === 1 && c === 3 ? '#ff9db5' : r === 2 && ch === 'w' ? '#ff9db5' : null;
-  // Blinking swaps her eyes for dashes.
-  return ascii(lines, gx * 3, gy * 3, { fill: LINE, paint }) + (blink ? ascii(['', '  - -  '], gx * 3, gy * 3, { fill: '#ffd25a', paint: () => '#ffd25a shut' }) : '');
-}
-const KITTY_CSS = '.shut{opacity:0}.open{animation:open 4.1s steps(1,end) infinite}.shut{animation:shut 4.1s steps(1,end) infinite}@keyframes open{92%{opacity:0}97%{opacity:1}}@keyframes shut{92%{opacity:1}97%{opacity:0}}';
-
-module.exports = { ascii, glyph, kitty, KITTY_CSS };
+module.exports = { ascii, glyph };

@@ -22,7 +22,7 @@ const FLOORS = [
   ['win-tankernow', 'https://github.com/Zidarc/tankernow'],
   ['win-tiny-fast', 'https://github.com/AbdulRahmanAzam/Tiny-Fast-Game'],
   ['win-coastlens', 'https://github.com/AhmedMustafa-0817/CoastLens_NasaSpaceAppChallenge'],
-  ['mural'],
+  ['flat'],
   ['billo'],
   [['btn-1', issue('feed', 'a fish 🐟')], ['btn-2', issue('play', 'a yarn ball 🧶')], ['btn-3', issue('pet', 'pets 🐾')]],
   ['neighbours'],

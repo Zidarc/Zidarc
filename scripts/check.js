@@ -60,7 +60,7 @@ for (const [when, over] of [
 renderStats({ langs: [{ name: 'Jupyter Notebook', pct: 100 }], repos: 1, stars: 0, commits: 12345, prs: 0, issues: 0, followers: 0, contributions: 0, current: 0, longest: 0, years: 0 });
 renderActivity([]); clean('almost nothing on GitHub');
 renderActivity([{ date: '2026-01-02', did: 'Opened issue #12345 in', what: `${long}/a-repo-with-an-extremely-long-name-that-never-ends` }]);
-for (const f of ['./roof', './shops', './wins', './mural']) require(f)();
+for (const f of ['./roof', './shops', './wins', './flat']) require(f)();
 for (let d = 0; d < 23; d++) require('./street')(new Date(Date.UTC(2026, 0, 1 + d)));
 clean('static floors and every quote');
 for (const f of fs.readdirSync(dir)) {
