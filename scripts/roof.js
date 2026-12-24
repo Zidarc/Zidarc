@@ -49,7 +49,7 @@ function roof(c) {
   if (phone) mazar(91, P); else { mazar(172, P); plaza(262, P); }
   // Paper kites, and two crows on the sign.
   const kite = (x, y, n, cols) => { let s = ''; const k = B.canvas(); for (let j = -n; j <= n; j++) { const half = n - Math.abs(j); k.rect(x - half, y + j, half, 1, j < 0 ? cols[0] : cols[1]); k.rect(x, y + j, half + 1, 1, j < 0 ? cols[1] : cols[0]); } for (let j = 0; j < 9; j++) k.px(x + [0, 1, 1, 0, -1, -1, 0, 1, 1][j], y + n + 1 + j, cols[2]); s = B.px(k); return s; };
-  const kites = phone ? [[22, 26, 5, ['#e2483d', '#ffd34d', '#fff3d6'], 'ka']] : [[180, 27, 6, ['#e2483d', '#ffd34d', '#fff3d6'], 'ka'], [104, 20, 4, ['#2fa07a', '#ff8fab', '#fff3d6'], 'kb']];
+  const kites = phone ? [[22, 16, 5, ['#e2483d', '#ffd34d', '#fff3d6'], 'ka']] : [[180, 27, 6, ['#e2483d', '#ffd34d', '#fff3d6'], 'ka'], [104, 20, 4, ['#2fa07a', '#ff8fab', '#fff3d6'], 'kb']];
 
   // Roof clutter: water tank on its stand, a dish, an aerial and the washing line.
   const tank = (x, y) => {
