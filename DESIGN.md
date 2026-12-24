@@ -5,12 +5,16 @@ The profile is one Karachi apartment block at pixel scale. Ali's name stands on 
 ## Rules
 
 - **Everything belongs to the building.** A new section is a new floor with a real object in it: a meter for a number, a jar for a share, a note for an event. No floating cards, no badges, no window chrome.
-- **One pixel size.** 1 cell = 3px. Lettering uses the `SIGN` sizes, which land the pixel font on whole pixels. Button icons are the one exception, at 2 cells.
+- **One pixel size.** 1 cell = 3px. Lettering uses the `SIGN` sizes, which land the pixel font on whole pixels. Two exceptions: button icons are 2 cells, and the mural's ASCII is finer because it's a painting.
+- **Shade with dithering,** never with gradients or blur: `dither()` in `decor.js` uses one fixed grid, so shaded areas always line up.
+- **Karachi, not a generic city.** Arched windows with coloured glass, balconies with washing, AC units, truck art on the big signs, bougainvillea up the drainpipe, Quaid's mausoleum and Habib Bank Plaza on the skyline.
+- **ASCII is what people draw on these walls.** One big mural, plus a small doodle where a heading leaves space: a lamp, a snake, a cup of chai, Billo peeking over the noticeboard. At most one per floor, and nothing beside Billo's name.
 - **Two times of day.** Dark theme is night, light theme is day. Interiors, paper and painted boards keep their colours in both.
 - **Two layouts.** Desktop is 840px wide, phones 360px. Phone floors are laid out again, not shrunk; body text is never below 14px in either.
 - **Text sits on something solid**, at 4.5:1 contrast or better. Check new colours against `wall` in both themes.
 - **Icons are drawn** in `ICONS`. No emoji in the artwork (they're fine in the bot's replies).
 - **Motion is ambient and small:** Billo, steam, bulbs, the rickshaw. Nothing hides content while it plays, and every moving floor has a `-still` copy for people who prefer less motion.
+- **Every join between floors has an edge:** a slab or a groove. On scaled screens a hairline of page shows through between images, and the edge hides it.
 - **Letters are outlines,** never `<text>` with a font name. README images can't load fonts.
 
 ## Tokens (`scripts/building.js`)
