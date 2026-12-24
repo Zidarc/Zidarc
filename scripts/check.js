@@ -60,9 +60,14 @@ for (const [when, over] of [
 renderStats({ langs: [{ name: 'Jupyter Notebook', pct: 100 }], repos: 1, stars: 0, commits: 12345, prs: 0, issues: 0, followers: 0, contributions: 0, current: 0, longest: 0, years: 0 });
 renderActivity([]); clean('almost nothing on GitHub');
 renderActivity([{ date: '2026-01-02', did: 'Opened issue #12345 in', what: `${long}/a-repo-with-an-extremely-long-name-that-never-ends` }]);
-for (const f of ['./roof', './shops', './wins', './flat']) require(f)();
+for (const f of ['./roof', './shops', './wins', './cat-flat']) require(f)();
 for (let d = 0; d < 23; d++) require('./street')(new Date(Date.UTC(2026, 0, 1 + d)));
 clean('static floors and every quote');
+// Two floors with one name overwrite each other's pictures without a word.
+const names = fs.readdirSync(__dirname).filter(f => f.endsWith('.js')).flatMap(f => [...fs.readFileSync(path.join(__dirname, f), 'utf8').matchAll(/\bfloor\('([\w-]+)'/g)].map(m => m[1]));
+assert.ok(names.length > 5, 'found the floor names'); assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], 'two floors share a name');
+const stacked = fs.readFileSync(path.join(__dirname, 'readme.js'), 'utf8').match(/const FLOORS = \[([\s\S]*?)\n\];/)[1].match(/(?<=\[')[\w-]+/g);
+assert.deepEqual(stacked.filter((n, i) => stacked.indexOf(n) !== i), [], 'a floor is in the README twice');
 for (const f of fs.readdirSync(dir)) {
   const [, name, still] = f.match(/^(.+?)(?:-day)?(?:-phone)?(-still)?\.svg$/) || [];
   if (name) for (const v of ['', '-day', '-phone', '-day-phone']) assert.ok(fs.existsSync(path.join(dir, `${name}${v}${still || ''}.svg`)), `${name}${v}${still || ''}.svg was never drawn, but ${f} was`);

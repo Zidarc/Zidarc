@@ -173,7 +173,7 @@ const iconW = name => ICONS[name][0].length;
 
 // ---------- output ----------
 // How thick the bougainvillea is on each floor: it starts in a pot on the street and gives up near the shops.
-const GROWTH = [[/^street/, 1], [/^board/, 0.95], [/^snake/, 0.8], [/^meters/, 0.7], [/^neighbours/, 0.55], [/^btn|^billo/, 0.42], [/^flat/, 0.3], [/^win-coast/, 0.24], [/^win-/, 0.16], [/^sign-wins/, 0.1]];
+const GROWTH = [[/^street/, 1], [/^board/, 0.95], [/^snake/, 0.8], [/^meters/, 0.7], [/^neighbours/, 0.55], [/^btn|^billo/, 0.42], [/^cat-flat/, 0.3], [/^win-coast/, 0.24], [/^win-/, 0.16], [/^sign-wins/, 0.1]];
 const file = (name, day, phone, still) => `${name}${day ? '-day' : ''}${phone ? '-phone' : ''}${still ? '-still' : ''}.svg`;
 const px = (cv, attrs = '') => `<g transform="scale(${CELL})" shape-rendering="crispEdges"${attrs}>${cv.svg()}</g>`;
 

@@ -207,5 +207,5 @@ const flat = c => {
   };
 };
 
-module.exports = () => B.floor('flat', 'Inside Billo\'s flat: she sits on the sofa beside a sleeping cream kitten while a ginger one watches Karachi from the windowsill. In the study a calico naps on the computer, a grey kitten hides in a box and a brown one hunts a ball of yarn.', flat);
+module.exports = () => B.floor('cat-flat', 'Inside Billo\'s flat: she sits on the sofa beside a sleeping cream kitten while a ginger one watches Karachi from the windowsill. In the study a calico naps on the computer, a grey kitten hides in a box and a brown one hunts a ball of yarn.', flat);
 if (require.main === module) module.exports();

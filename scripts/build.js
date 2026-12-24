@@ -34,7 +34,7 @@ const DEMO_ACTIVITY = [
 
 (async () => {
   const now = new Date();
-  for (const floor of ['./roof', './shops', './wins', './flat']) require(floor)();
+  for (const floor of ['./roof', './shops', './wins', './cat-flat']) require(floor)();
   require('./street')(now);
 
   const st = cat.load();
