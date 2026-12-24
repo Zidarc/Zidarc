@@ -50,19 +50,25 @@ function canvas() {
   return cv;
 }
 
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
 // Night sky shared by every scene: dithered bands, stars, a moon and slow clouds.
 // The day version (for light-mode viewers) swaps in blue bands, a sun and white clouds but uses the same random draws.
 function sky(r, day = false) {
   const cv = canvas(), H = [14, 14, 16, 18, 18], BANDS = day ? DAY_SKY : SKY;
   let defs = '', y = 0;
+  const late = [];
   BANDS.forEach((c, i) => {
     cv.rect(0, y, VW, H[i], c);
     if (i) {
-      defs += `<pattern id="dz${i}" width="2" height="2" patternUnits="userSpaceOnUse"><rect width="2" height="2" fill="${BANDS[i - 1]}"/><rect width="1" height="1" fill="${c}"/><rect x="1" y="1" width="1" height="1" fill="${c}"/></pattern>`;
-      cv.rect(0, y - 1, VW, 1, `url(#dz${i})`);
+      // Ordered dithering over 10 rows, half in each band.
+      let dots = '';
+      for (let j = 0; j < 10; j++) for (let k = 0; k < 4; k++) if (BAYER[j & 3][k] < ((j + 1) / 11) * 16) dots += `M${k} ${j}h1v1h-1z`;
+      defs += `<pattern id="dz${i}" y="${y - 5}" width="4" height="10" patternUnits="userSpaceOnUse"><rect width="4" height="10" fill="${BANDS[i - 1]}"/><path fill="${c}" d="${dots}"/></pattern>`;
+      late.push([y - 5, `url(#dz${i})`]);
     }
     y += H[i];
   });
+  for (const [dy, fill] of late) cv.rect(0, dy, VW, 10, fill);
   const stars = canvas(), tw = canvas();
   for (let i = 0; i < 80; i++) stars.px(ri(r, 0, VW - 1), ri(r, 0, 44), `#ffffff|${(0.2 + r() * 0.6).toFixed(2)}`);
   for (let i = 0; i < 12; i++) tw.px(ri(r, 0, VW - 1), ri(r, 0, 30), '#fff6e0');
