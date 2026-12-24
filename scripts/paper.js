@@ -15,8 +15,8 @@ const ASSETS = process.env.ASSETS_DIR || path.join(ROOT, 'assets');
 const DPR = 2; // device pixels per px, so the wax stays sharp
 
 // ---------- colours: plum paper or cream, and mostly pink, cream and gold crayons ----------
-const DARK = { paper: '#12030b', hot: '#ff2266', pink: '#ff6f91', pale: '#f6d3da', dim: '#7a4560', gold: '#ffcc33', lilac: '#b3a5cf', white: '#fff6f2', text: '#fff1ec', soft: '#dccbd0', faint: '#a48492', shade: '#3a1a30', bubble: '#fff3ea', said: '#2a0a18' };
-const LIGHT = { paper: '#fffaf3', hot: '#e3124f', pink: '#e8447a', pale: '#c98a9c', dim: '#c9aab2', gold: '#bf8300', lilac: '#75659c', white: '#ffffff', text: '#2a0f1c', soft: '#54404a', faint: '#7d6470', shade: '#ecd9d6', bubble: '#ffffff', said: '#2a0f1c' };
+const DARK = { paper: '#12030b', hot: '#ff2266', pink: '#ff6f91', pale: '#f6d3da', dim: '#7a4560', gold: '#ffcc33', lilac: '#b3a5cf', white: '#fff6f2', text: '#fff1ec', soft: '#dccbd0', faint: '#a48492', shade: '#3a1a30', bubble: '#fff3ea', said: '#2a0a18', button: '#d91c56', press: '#ffffff' };
+const LIGHT = { paper: '#fffaf3', hot: '#e3124f', pink: '#e8447a', pale: '#c98a9c', dim: '#c9aab2', gold: '#bf8300', lilac: '#75659c', white: '#ffffff', text: '#2a0f1c', soft: '#54404a', faint: '#7d6470', shade: '#ecd9d6', bubble: '#ffffff', said: '#2a0f1c', button: '#d91c56', press: '#ffffff' };
 
 // ---------- shapes, as lists of [x, y] ----------
 // A smooth line through the points.
@@ -222,27 +222,14 @@ function paperPath(W, x0, y0, x1, y1, torn, seed) {
   if (x0 <= 0) for (let y = y1 - 12; y > y0 + 6; y -= 13) pts.push([side(y, y0, y1), y]);
   return `M${pts.map(([x, y]) => `${+Math.max(3, Math.min(W - 3, x)).toFixed(1)} ${+y.toFixed(1)}`).join('L')}Z`;
 }
-// Which frame shows when, as CSS. plan: [[frame, seconds], …]
-function flicker(id, count, plan) {
-  const total = plan.reduce((a, p) => a + p[1], 0);
-  let css = '';
-  for (let f = 0; f < count; f++) {
-    let t = 0;
-    css += `.${id}${f}{animation:${id}${f} ${+total.toFixed(2)}s steps(1,end) infinite}@keyframes ${id}${f}{${plan.map(([g, d]) => { const s = `${+((t / total) * 100).toFixed(2)}%{opacity:${g === f ? 1 : 0}}`; t += d; return s; }).join('')}}`;
-  }
-  return css;
-}
-// The line wobbles between two drawings of the same cat, and now and then she blinks.
-const ALIVE = [[0, 0.7], [1, 0.7], [0, 0.7], [1, 0.7], [0, 0.7], [2, 0.16], [0, 0.6], [1, 0.7]];
-
 // Draws a stretch of the page four ways (dark or light paper, desktop or phone) and cuts it into assets/<piece>*.svg.
-// draw(c) gets { day, phone, W, L, R, ink, s (the sheet), say, live } and returns { pieces: [{ name, title, y0, y1, x0, x1 }], torn }.
+// draw(c) gets { day, phone, W, L, R, ink, s (the sheet), say, put, move } and returns { pieces: [{ name, title, y0, y1, x0, x1 }], torn }.
 // A piece's title is what it says, and becomes the README's alt text. Pieces with something moving also get a -still copy.
 function stretch(seed, draw, write = (f, s) => fs.writeFileSync(path.join(ASSETS, f), s)) {
   const moving = new Set(), done = [];
   laid.clear();
   for (const day of [false, true]) for (const phone of [false, true]) {
-    const W = phone ? 390 : 846, L = phone ? 24 : 50, ink = day ? LIGHT : DARK, s = sheet(W, 1500, seed), words = [], alive = [], raw = [];
+    const W = phone ? 390 : 846, L = phone ? 24 : 50, ink = day ? LIGHT : DARK, s = sheet(W, 1500, seed), words = [], raw = [];
     const c = {
       day, phone, W, L, R: W - L, ink, s,
       // Text. *word* is brighter, [word] is a link: brighter, and underlined in crayon. Returns the last baseline.
@@ -267,28 +254,30 @@ function stretch(seed, draw, write = (f, s) => fs.writeFileSync(path.join(ASSETS
       },
       // A ready-made bit of SVG between y0 and y1: under the crayon, or over everything. calm: what it is without motion.
       put(y0, y1, { svg, css = '', defs = '' }, calm = null, over = false) { raw.push({ y0, y1, over, live: { svg, css, defs }, calm: calm || { svg, css, defs } }); if (css.includes('animation')) raw.at(-1).moves = true; },
-      // Something that moves: paint(sheet, frame) draws frame 0, 1 (a second hand) and 2 (eyes shut) on its own sheet.
-      live(id, x0, y0, x1, y1, paint, plan = ALIVE, count = 3) {
-        const frames = Array.from({ length: count }, (_, f) => { const q = sheet(W, y1 - y0, seed + 1000 * (f + 1)); paint(q, f, -y0); return q; });
-        alive.push({ id, x0, y0, x1, y1, frames, plan });
+      // A part of the drawing that moves: paint(sheet, dy) draws it on a sheet of its own that covers y0 to y1, and css
+      // animates .id around the point at. The still copy shows it the way it's drawn. under: below the rest of the crayon.
+      move(id, y0, y1, css, paint, { at = [0, 0], under = false } = {}) {
+        const q = sheet(W, y1 - y0, 1), [x, y] = at.map(v => +v.toFixed(1));
+        q.from(id); paint(q, -y0);
+        c.put(y0, y1, { svg: `<g transform="translate(${x} ${y})"><g class="${id}"><g transform="translate(${-x} ${+(y0 - y).toFixed(1)})">${snip(q, 0, 0, W, y1 - y0, { exact: rgb(ink.paper) })}</g></g></g>`, css }, null, !under);
       },
     };
     const out = draw(c), first = out.pieces[0], last = out.pieces.at(-1);
     for (const p of out.pieces) {
       const { name, title, y0, y1, x0 = 0, x1 = W } = p, w = x1 - x0, h = y1 - y0;
-      const text = words.filter(t => t.y > y0 - 4 && t.y < y1 + 20).map(t => t.svg).join(''), here = alive.filter(a => a.y0 < y1 && a.y1 > y0), extra = raw.filter(a => a.y0 < y1 && a.y1 > y0);
-      if (here.length || extra.some(a => a.moves)) moving.add(name);
+      const text = words.filter(t => t.y > y0 - 4 && t.y < y1 + 20).map(t => t.svg).join(''), extra = raw.filter(a => a.y0 < y1 && a.y1 > y0);
+      if (extra.some(a => a.moves)) moving.add(name);
       const torn = { top: out.torn?.top && p.y0 === first.y0, bottom: out.torn?.bottom && p.y1 === last.y1 };
-      const exact = rgb(ink.paper), still = snip(s, x0, y0, x1, y1, { exact }), frames = here.flatMap(a => a.frames.map((q, f) => ({ a, f, svg: `<g transform="translate(0 ${a.y0})">${snip(q, x0, Math.max(0, y0 - a.y0), x1, Math.min(a.y1 - a.y0, y1 - a.y0), { attrs: ` class="${a.id}${f}"`, exact })}</g>` })));
+      const drawn = snip(s, x0, y0, x1, y1, { exact: rgb(ink.paper) });
       const svg = calm => {
         const bits = extra.map(a => ({ over: a.over, ...(calm ? a.calm : a.live) })), at = over => bits.filter(b => b.over === over).map(b => b.svg).join('');
-        const css = bits.map(b => b.css).join(''), moves = here.map(a => flicker(a.id, a.frames.length, a.plan)).join('');
-        const style = calm ? css.replace(/@keyframes [\w-]+\{(?:[^{}]*\{[^{}]*\})*\}/g, '').replace(/animation(?:-[a-z]+)?:[^;}]*;?/g, '') : css + moves;
+        const css = bits.map(b => b.css).join('');
+        const style = calm ? css.replace(/@keyframes [\w-]+\{(?:[^{}]*\{[^{}]*\})*\}/g, '').replace(/animation(?:-[a-z]+)?:[^;}]*;?/g, '') : css;
         return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${x0} ${y0} ${w} ${h}">
 <title>${esc(title)}</title>
 ${style ? `<style>${style}</style>\n` : ''}<defs>${bits.map(b => b.defs).join('')}${letters(text + at(false) + at(true))}</defs>
 <path fill="${ink.paper}" d="${paperPath(W, x0, y0, x1, y1, torn, seed + y0)}"/>
-${at(false)}${still}${frames.filter(q => !calm || q.f === 0).map(q => q.svg).join('')}
+${at(false)}${drawn}
 ${text}${at(true)}
 </svg>
 `;

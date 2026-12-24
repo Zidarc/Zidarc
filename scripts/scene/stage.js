@@ -232,9 +232,8 @@ function cycle(cls, frames, period, weights) {
 // x, y: where the scene's own origin lands in the card; view: the [start, width] in px that is visible of it.
 // day relights everything for light-mode viewers; hat goes on her head; fx are extra layers from scene/extras.js
 // ({ back, front, css, defs, lines }); home is where today's walk starts, if anywhere in particular;
-// moon: { x, svg } the crayon sun or moon, x in cells; ink: the page's colours, for her speech;
-// clear: px on the left where photos hang, so she doesn't talk behind them.
-function renderStage({ x: VX, y: VY, view, seed, mood, day = false, still = false, hat = null, fx = [], home = null, moon, ink, clear = 14 }) {
+// moon: { x, svg } the crayon sun or moon, x in cells; ink: the page's colours, for her speech.
+function renderStage({ x: VX, y: VY, view, seed, mood, day = false, still = false, hat = null, fx = [], home = null, moon, ink }) {
   const r = S.rng(seed);
   const all = Object.keys(PLACES);
   for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
@@ -314,8 +313,8 @@ function renderStage({ x: VX, y: VY, view, seed, mood, day = false, still = fals
   // Speech bubbles pop up over her head, one line at a time. They're drawn by hand, like the page.
   plan.says.forEach((s, k) => {
     const [hx, hy] = HEADS[s.pose], size = 21;
-    const words = P.clip(s.text, vw - clear - 48, size), tw = P.measure(words, size), bw = tw + 28;
-    const cx = catX + (M.OX + hx) * CELL, by = sy + (M.TOP - hy - 10) * CELL - 45, bx = Math.max(v0 + clear, Math.min(v0 + vw - bw - 14, cx - bw / 2 + 12));
+    const words = P.clip(s.text, vw - 70, size), tw = P.measure(words, size), bw = tw + 28;
+    const cx = catX + (M.OX + hx) * CELL, by = sy + (M.TOP - hy - 10) * CELL - 45, bx = Math.max(v0 + 24, Math.min(v0 + vw - bw - 24, cx - bw / 2 + 12));
     const end = Math.min(s.t + s.d, L - 0.01), q = P.wobbler(seed + k * 7);
     css += track(`say${k}`, [[0, 0], [s.t, 0], [s.t + 0.15, 1], [end - 0.2, 1], [end, 0], [L, 0]], L, fade);
     const shape = q.bubble(bx, by, bw, 35, cx);

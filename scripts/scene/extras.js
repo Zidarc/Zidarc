@@ -53,7 +53,6 @@ function weatherKind(code) {
   if (code === 3) return 'cloudy';
   return code <= 1 ? 'clear' : 'partly';
 }
-const WEATHER_LABEL = { clear: 'clear', partly: 'partly cloudy', cloudy: 'overcast', fog: 'hazy', rain: 'raining, on her walk too', storm: 'stormy', snow: 'somehow snowing' };
 const WEATHER_LINES = {
   rain: ['rain in karachi!', 'wet paws…', 'drip drop', 'i hate rain'],
   storm: ['*hides from thunder*', 'BOOM?!', 'scary sky…'],
@@ -104,12 +103,12 @@ function weatherFx(r, kind, day) {
 const EID = ['2026-03-20', '2026-05-27', '2027-03-10', '2027-05-17', '2028-02-27', '2028-05-05', '2029-02-14', '2029-04-24', '2030-02-04', '2030-04-13'];
 function season(now, birthday) {
   const d = new Date(now.getTime() + 5 * 3600000).toISOString(), ymd = d.slice(0, 10), md = d.slice(5, 10);
-  if (birthday && md === birthday) return { id: 'birthday', hat: 'party', label: "it's my birthday!" };
-  if (md >= '12-31' || md <= '01-02') return { id: 'newyear', hat: 'party', label: 'happy new year!' };
-  if (EID.some(e => { const dd = (new Date(ymd) - new Date(e)) / 86400000; return dd >= -1 && dd <= 2; })) return { id: 'eid', hat: 'cap', label: 'eid mubarak!' };
-  if (md >= '08-13' && md <= '08-15') return { id: 'azadi', hat: null, label: 'jashn-e-azadi mubarak!' };
-  if (md >= '10-15' && md <= '10-31') return { id: 'halloween', hat: 'witch', label: 'it is spooky season.' };
-  if (md >= '12-01') return { id: 'winter', hat: md >= '12-15' ? 'santa' : null, label: 'the winter lights are up.' };
+  if (birthday && md === birthday) return { id: 'birthday', hat: 'party' };
+  if (md >= '12-31' || md <= '01-02') return { id: 'newyear', hat: 'party' };
+  if (EID.some(e => { const dd = (new Date(ymd) - new Date(e)) / 86400000; return dd >= -1 && dd <= 2; })) return { id: 'eid', hat: 'cap' };
+  if (md >= '08-13' && md <= '08-15') return { id: 'azadi', hat: null };
+  if (md >= '10-15' && md <= '10-31') return { id: 'halloween', hat: 'witch' };
+  if (md >= '12-01') return { id: 'winter', hat: md >= '12-15' ? 'santa' : null };
   return null;
 }
 const SEASON_LINES = {
@@ -146,7 +145,6 @@ function confetti(r, id = 'cfA') {
   return f;
 }
 
-// The garland over the scene (lights, flags, lanterns…) is crayon: see billo.js.
 function seasonFx(r, sz) {
   const fx = empty();
   if (!sz) return fx;
@@ -190,11 +188,10 @@ const SKY_LIFE = {
     lines: ['birds…', '*chatters at birds*'],
   }),
 };
-// Two of them per walk; shooting stars only come out at night.
+// One of them per walk; shooting stars only come out at night.
 function lifeFx(r, day) {
-  const names = Object.keys(SKY_LIFE).sort(() => r() - 0.5).slice(0, 2).map(n => (n === 'stars' && day ? 'birds' : n)), fx = empty();
-  for (const n of new Set(names)) { const f = SKY_LIFE[n](r); fx.back += scaled(f.svg); fx.css += f.css; fx.lines.push(f.lines[S.ri(r, 0, 1)]); }
-  return fx;
+  const name = S.pick(r, Object.keys(SKY_LIFE)), f = SKY_LIFE[name === 'stars' && day ? 'birds' : name](r);
+  return { ...empty(), back: scaled(f.svg), css: f.css, lines: f.lines };
 }
 
 // ---------- party (daily community goal reached) ----------
@@ -229,4 +226,4 @@ function specialFx(r, kind) {
   return fx;
 }
 
-module.exports = { CELL, relight, DAY_CSS, weatherKind, WEATHER_LABEL, weatherFx, season, seasonFx, lifeFx, partyFx, specialFx };
+module.exports = { CELL, relight, DAY_CSS, weatherKind, weatherFx, season, seasonFx, lifeFx, partyFx, specialFx };

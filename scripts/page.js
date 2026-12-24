@@ -49,33 +49,47 @@ const heading = (c, words, y, colour = 'pink', cap = c.phone ? 25 : 30) => c.s.w
 function top() {
   stretch(11, c => {
     const { s, ink, phone, L } = c;
-    s.write('Ali Hussain', L - 4, phone ? 78 : 152, phone ? 45 : 74, ink.hot, { line: phone ? 6.4 : 9.5, s: 8, m: 1 });
-    s.doodle('heart', phone ? 352 : 598, phone ? 34 : 88, phone ? 0.15 : 0.2, ink.hot, { line: phone ? 3.4 : 4 });
+    // The name writes itself when the page opens, and the heart beats.
+    c.move('nm', 0, phone ? 100 : 180, '.nm{animation:nm 2.2s cubic-bezier(.35,.1,.45,1) .2s backwards}@keyframes nm{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}', q => q.write('Ali Hussain', L - 4, phone ? 78 : 152, phone ? 45 : 74, ink.hot, { line: phone ? 6.4 : 9.5, s: 8, m: 1 }));
+    const [hx, hy] = phone ? [352, 34] : [598, 88];
+    c.move('hb', 0, hy + 40, '.hb{animation:hb 1.5s ease-in-out infinite}@keyframes hb{0%,45%,100%{transform:none}15%{transform:scale(1.22)}30%{transform:scale(1.02)}38%{transform:scale(1.14)}}', q => q.doodle('heart', hx, hy, phone ? 0.15 : 0.2, ink.hot, { line: phone ? 3.4 : 4 }), { at: [hx, hy] });
     const y = c.say(ABOUT, L, phone ? 122 : 208, { size: phone ? 21 : 25, width: phone ? 340 : 530, fill: ink.text });
     c.say('[alihussain.codes]', L, y + (phone ? 42 : 46), { size: phone ? 22 : 25 });
     // Billo, sitting on a line, looking at whoever is there.
     const [x, g, k] = phone ? [280, 334, 0.8] : [690, 319, 1.12], end = phone ? 352 : 346;
     s.line(phone ? [[176, g + 2], [250, g - 1], [320, g + 2], [372, g]] : [[508, g + 3], [620, g - 1], [730, g + 4], [830, g]], ink.dim, 4);
-    c.live('bi', x - 90, g - 240 * k, Math.min(c.W, x + 160 * k), g + 8, (q, f, dy) => q.draw(K.sit(K.coat('billo', c.day), f === 2 ? 'shut' : 'open', { tail: f === 1 ? 3 : 0 }), x, g - K.FEET.sit * k + dy, { k }));
+K.live(c, 'bi', 'sit', K.coat('billo', c.day), x, g, k, { wait: 1 });
     return { pieces: [{ name: 'top', title: `Ali Hussain. ${ABOUT} alihussain.codes`, y0: 0, y1: end }], torn: { top: true } };
   });
 }
 
-// Little drawings in the margin, around 0,0 and about 100px across.
+// Little drawings in the margin, around x, y and about 100px across. Each does a small version of what the project does.
+const round = v => +v.toFixed(1);
 const DRAWINGS = {
-  'cyber-loop': ({ s, ink }, x, y, k) => {
-    const g = [[-36, -18], [24, -40], [36, 18], [-18, 38]].map(([a, b]) => [x + a * k, y + b * k]);
+  // A runner goes round the graph.
+  'cyber-loop': (c, x, y, k) => {
+    const { s, ink } = c, g = [[-36, -18], [24, -40], [36, 18], [-18, 38]].map(([a, b]) => [x + a * k, y + b * k]);
     s.draw([[0, 1], [1, 2], [2, 3], [3, 0], [0, 2]].map(([a, b]) => S([g[a], g[b]], ink.dim, 3)));
-    g.forEach(([a, b], i) => { const c = i === 1 ? ink.gold : ink.hot; s.draw([...scribble(oval(a, b, 9, 9), 3.4, 0.7, c, 4, 1), S(oval(a, b, 9.5, 9.5), c, 3)]); });
+    g.forEach(([a, b], i) => { const col = i === 1 ? ink.gold : ink.hot; s.draw([...scribble(oval(a, b, 9, 9), 3.4, 0.7, col, 4, 1), S(oval(a, b, 9.5, 9.5), col, 3)]); });
+    const at = i => `transform:translate(${round(g[i][0] - g[0][0])}px,${round(g[i][1] - g[0][1])}px)`;
+    c.move('rn', Math.floor(y - 60 * k), Math.ceil(y + 60 * k), `.rn{animation:rn 6s ease-in-out infinite}@keyframes rn{0%,6%{${at(0)}}22%,28%{${at(1)}}44%,50%{${at(2)}}66%,72%{${at(3)}}92%,100%{${at(0)}}}`, (q, dy) => q.draw([...scribble(oval(g[0][0], g[0][1] + dy, 6, 6), 2.6, 0.4, ink.text, 4, 0), S(oval(g[0][0], g[0][1] + dy, 6.5, 6.5), ink.text, 2.6)]));
   },
-  portfolio: ({ s, ink }, x, y, k) => {
-    const at = l => l.map(([a, b]) => [x + a * k, y + b * k]), body = at([[-42, 2], [34, -52], [48, -32], [-28, 22]]);
-    s.draw([...scribble(body, 5, 0.2, ink.hot, 5.5, 1), S([...body, body[0]], ink.pale, 3), S(at([[-42, 2], [-60, 25], [-28, 22]]), ink.pale, 3), S(at([[-18, -14], [-5, 5]]), ink.pale, 2.6)]);
-    s.line(at([[-60, 26], [-32, 46], [8, 30], [34, 52], [70, 36]]), ink.gold, 5);
+  // A crayon draws a line.
+  portfolio: (c, x, y, k) => {
+    const { ink } = c, put = (dy, l) => l.map(([a, b]) => [x + a * k, y + b * k + dy]), y0 = Math.floor(y - 66 * k), y1 = Math.ceil(y + 66 * k), path = [[-60, 26], [-38, 43], [-14, 29], [6, 45], [22, 34]];
+    c.move('ln', y0, y1, '.ln{animation:ln 7s linear infinite}@keyframes ln{0%{clip-path:inset(-9px 100% -9px 0);opacity:1}40%,80%{clip-path:inset(-9px 0 -9px 0);opacity:1}90%,99%{clip-path:inset(-9px 0 -9px 0);opacity:0}100%{clip-path:inset(-9px 100% -9px 0);opacity:0}}', (q, dy) => q.line(put(dy, path), ink.gold, 5));
+    const along = path.map(([a, b], i) => `${i * 10}%{transform:translate(${round((a + 60) * k)}px,${round((b - 26) * k)}px)}`).join('');
+    c.move('cr', y0, y1, `.cr{animation:cr 7s linear infinite}@keyframes cr{${along}78%{transform:translate(${round(82 * k)}px,${round(8 * k)}px)}96%,100%{transform:none}}`, (q, dy) => {
+      const body = put(dy, [[-42, 2], [34, -52], [48, -32], [-28, 22]]);
+      q.draw([...scribble(body, 5, 0.2, ink.hot, 5.5, 1), S([...body, body[0]], ink.pale, 3), S(put(dy, [[-42, 2], [-60, 25], [-28, 22]]), ink.pale, 3), S(put(dy, [[-18, -14], [-5, 5]]), ink.pale, 2.6)]);
+    });
   },
-  ishara: ({ s, ink }, x, y, k) => {
-    const at = l => l.map(([a, b]) => [x + a * k, y + b * k]), ph = at([[-22, -40], [22, -44], [27, 38], [-18, 42]]);
-    s.draw([...scribble(ph, 5, -0.5, ink.shade, 5, 3), S([...ph, ph[0]], ink.pink, 4), S(at([[-6, 30], [12, 28]]), ink.pink, 3), ...[[[38, -24], [46, -4], [40, 18]], [[52, -34], [63, -4], [54, 28]], [[-35, -20], [-42, 0], [-34, 20]]].map(w => S(curve(at(w)), ink.gold, 3.4))]);
+  // The phone buzzes, and the warning goes out.
+  ishara: (c, x, y, k) => {
+    const { ink } = c, put = (dy, l) => l.map(([a, b]) => [x + a * k, y + b * k + dy]), y0 = Math.floor(y - 60 * k), y1 = Math.ceil(y + 60 * k);
+    c.move('ph', y0, y1, '.ph{animation:ph 3.2s linear infinite}@keyframes ph{0%,20%,100%{transform:none}3%,9%,15%{transform:rotate(-2.5deg)}6%,12%,18%{transform:rotate(2.5deg)}}', (q, dy) => { const ph = put(dy, [[-22, -40], [22, -44], [27, 38], [-18, 42]]); q.draw([...scribble(ph, 5, -0.5, ink.shade, 5, 3), S([...ph, ph[0]], ink.pink, 4), S(put(dy, [[-6, 30], [12, 28]]), ink.pink, 3)]); }, { at: [x, y] });
+    const wave = (id, from, lines) => c.move(id, y0, y1, `.${id}{animation:${id} 3.2s ease-in-out infinite}@keyframes ${id}{0%,${from}%{opacity:.12}${from + 10}%,${from + 34}%{opacity:1}${from + 60}%,100%{opacity:.12}}`, (q, dy) => q.draw(lines.map(w => S(curve(put(dy, w)), ink.gold, 3.4))));
+    wave('wa', 2, [[[38, -24], [46, -4], [40, 18]], [[-35, -20], [-42, 0], [-34, 20]]]); wave('wb', 16, [[[52, -34], [63, -4], [54, 28]]]);
   },
 };
 
@@ -91,7 +105,7 @@ function made() {
       c.say(`[${name}]`, x, y + (phone ? 24 : 32), { size: phone ? 23 : 28 });
       const end = c.say(what, x, y + (phone ? 52 : 66), { width: w });
       y = Math.round(end + (phone ? 26 : 34));
-      DRAWINGS[id](c, phone ? (right ? R - 34 : 58) : right ? 690 : 120, (y0 + y) / 2 - 2, phone ? (right ? 0.7 : 0.62) : 1);
+      DRAWINGS[id](c, phone ? (right ? R - 48 : 58) : right ? 680 : 120, (y0 + y) / 2 - 2, phone ? (right ? 0.7 : 0.62) : 1);
       pieces.push({ name: id, title: `${name}: ${what}`, y0, y1: y });
     });
     return { pieces };
@@ -111,8 +125,8 @@ function wins() {
       y = Math.round(c.say(what, x, y + (phone ? 24 : 30), { width: phone ? 294 : 540 }) + (phone ? 18 : 22));
       pieces.push({ name: id, title: plain(what), y0, y1: y });
     });
-    if (!phone) s.draw(K.sit(K.coat('milk', c.day), 'happy'), 752, y - 24 - 119 * 0.8, { k: 0.8, flip: true });
-    pieces.at(-1).y1 = y + 8;
+if (!phone) K.live(c, 'mk', 'sit', K.coat('milk', c.day), 752, y + 14, 0.8, { mood: 'happy', flip: true });
+    pieces.at(-1).y1 = y + (phone ? 8 : 26);
     return { pieces };
   });
 }
@@ -133,12 +147,15 @@ function end(stats, events, now) {
     const said = c.say(`"${quote}"`, bx + 18, by + 34, { size, width: bw - 36, fill: ink.text }), low = c.say(who, bx + 18, said + size * 1.35, { size: size - 3, width: bw - 36, fill: ink.faint }) + 18;
     s.draw([S(curve([[bx + 12, by], [bx + bw / 2, by - 3], [bx + bw - 10, by + 2], [bx + bw, by + 18], [bx + bw + 2, (by + low) / 2], [bx + bw - 1, low - 14], [bx + bw - 14, low], [bx + bw / 2, low + 2], [bx + 16, low], [bx, low - 14]]), ink.pink, 3.6), S([[bx, low - 14], [bx - 20, low - 6], [bx - 1, low - 32]], ink.pink, 3.6), S([[bx - 1, low - 32], [bx - 1, by + 14], [bx + 12, by]], ink.pink, 3.6)], 0, 0, { m: 1 });
     const zk = phone ? 1 : 1.1, g = Math.max(low + (phone ? 126 : 124) * zk, by + 200 * k); // room under the bubble for Billo and her z's
-    s.draw(K.sit(K.coat('ginger', c.day), 'open'), x, g - 119 * k, { k });
+    K.live(c, 'gi', 'sit', K.coat('ginger', c.day), x, g, k, { wait: 2.2 });
     // And Billo, done for the day.
     const zx = phone ? 278 : 690, zg = g + 3, bottom = zg + 34;
     s.line(phone ? [[20, g + 3], [120, g], [250, g + 5], [372, g + 2]] : [[36, g + 3], [220, g], [430, g + 5], [640, g + 1], [812, g + 5]], ink.dim, 4.5);
-    s.draw(K.sleep(K.coat('billo', c.day)), zx, zg - 57 * zk, { k: zk });
-    s.write('z', zx - 92 * zk, zg - 66 * zk, 11, ink.pale, { line: 2.8 }); s.write('z', zx - 107 * zk, zg - 78 * zk, 15, ink.pale, { line: 3.2 }); s.write('Z', zx - 126 * zk, zg - 92 * zk, 19, ink.pale, { line: 3.6 });
+    K.live(c, 'zb', 'sleep', K.coat('billo', c.day), zx, zg, zk);
+    [['z', 92, 66, 11], ['z', 107, 78, 15], ['Z', 126, 92, 19]].forEach(([ch, dx, dy, cap], i) => {
+      const id = `z${i}`, y0 = Math.floor(zg - dy * zk - 34);
+      c.move(id, y0, y0 + 48, `.${id}{animation:${id} 4.5s ease-in-out ${i * 0.7}s infinite}@keyframes ${id}{0%{opacity:0;transform:translate(9px,9px)}25%,65%{opacity:1;transform:none}100%{opacity:0;transform:translate(-9px,-11px)}}`, (q, o) => q.write(ch, zx - dx * zk, zg - dy * zk + o, cap, ink.pale, { line: 2.4 + cap * 0.06 }));
+    });
     return { pieces: [{ name: 'rest', title: `${TOOLS} ${plain(numbers)} Today's quote: "${quote}" ${who}.`, y0: 0, y1: Math.round(bottom) }], torn: { bottom: true } };
   });
 }

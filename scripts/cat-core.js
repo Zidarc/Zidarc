@@ -172,7 +172,7 @@ function apply(st, action, user, now) {
     `<img src="${sticker}?v=${v}" width="420" alt="friend of Billo sticker" />`, '',
     'Put it on your own profile README (it updates as you visit):', '',
     '```md', `[![friend of Billo](${sticker})](https://github.com/${PROFILE})`, '```', '',
-    'Your photo is hanging over her walk now, and you have a crayon cat of your own.',
+    'That crayon cat is yours, and your name is on the page now.',
   );
   else out.push(`You're friend **#${st.ids[user]}** of Billo.`);
   out.push('', 'This issue closes itself. Thanks for visiting! ♥');
@@ -202,14 +202,13 @@ function codeNote(st, now) {
   const c = st.code;
   if (!c.lastDay) return null;
   const n = dayDiff(pktDay(now), c.lastDay);
-  if (n >= 2) return { text: `i haven't committed anything in ${n} days.`, lines: [`${OWNER}, code pls`, 'no commits...', 'go push something!', 'commits = food'] };
-  const fed = c.at && now - new Date(c.at) < 86400000 ? `, so she got ${c.commits} commit${c.commits === 1 ? '' : 's'} for dinner` : '';
-  return { fresh: !!fed, text: `i coded ${n === 1 ? 'yesterday' : 'today'}${fed}.`, lines: [`${OWNER} coded today`, 'commits = food', 'good dev.'] };
+  if (n >= 2) return { lines: [`${OWNER}, code pls`, 'no commits...', 'go push something!', 'commits = food'] };
+  return { fresh: !!c.at && now - new Date(c.at) < 86400000, lines: [`${OWNER} coded today`, 'commits = food', 'good dev.'] };
 }
 
 // Everything billo.js needs to draw her.
 const info = (st, now) => ({
-  st, now, avatar, badges: BADGES, goal: GOAL, mood: mood(st, now), past: a => ALL[a].past,
+  st, now, mood: mood(st, now), past: a => ALL[a].past,
   today: st.daily.day === pktDay(now) ? st.daily.n : 0,
   weather: weather(st, now), season: X.season(now, st.birthday), code: codeNote(st, now),
   party: active(st.party, now), special: active(st.special?.until, now) ? st.special.kind : null,
@@ -220,7 +219,7 @@ function writeSticker(st, user) {
   fs.mkdirSync(path.join(ASSETS, 'stickers'), { recursive: true });
   fs.writeFileSync(path.join(ASSETS, 'stickers', `${user}.svg`), renderSticker({
     user, no: st.ids[user], visits: st.friends[user], since: st.joined[user] || st.updated,
-    badges: (st.badges[user] || []).filter(b => BADGES[b]), avatar: avatar(user), profile: PROFILE,
+    avatar: avatar(user), profile: PROFILE,
   }));
 }
 
