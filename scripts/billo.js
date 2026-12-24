@@ -64,7 +64,7 @@ const GARLAND = {
 };
 GARLAND.newyear = GARLAND.flags(['#ffcc33', '#ff6f91', '#4fc3dc']); GARLAND.birthday = GARLAND.flags(['#ff6f91', '#ffcc33', '#4fc3dc', '#7ed67a']); GARLAND.azadi = GARLAND.flags(['#1f9a52', '#fff6ef']);
 function string(c, info, y) {
-  const { s, ink, phone, W } = c, friends = byLatest(info.st).slice(0, phone ? 3 : 4), hang = GARLAND[info.season?.id];
+  const { s, ink, phone, W } = c, friends = byLatest(info.st).slice(0, phone ? 2 : 4), hang = GARLAND[info.season?.id];
   if (!friends.length && !hang) return;
   const sag = x => y + 15 * Math.sin((x / W) * Math.PI), pts = Array.from({ length: 9 }, (_, i) => { const x = 12 + (i * (W - 24)) / 8; return [x, sag(x)]; });
   s.from('string'); s.line(pts, ink.dim, 2.6);
@@ -127,7 +127,7 @@ module.exports = info => {
 
     // Her walk is a real scene; the crayon around it takes over where it ends.
     const side = 7, view = phone ? [221, W - 14] : [4, W - 14], mx = phone ? 176 : 226, fx = stageFx(info, c.day);
-    const stage = still => renderStage({ x: side - view[0], y: sy, view, seed: Math.floor(now / DAY) * 1000 + visits(st), mood: info.mood, day: c.day, still, home: home(info), moon: { x: mx, svg: moon(c, now, mx) }, ink, ...fx });
+    const stage = still => renderStage({ x: side - view[0], y: sy, view, seed: Math.floor(now / DAY) * 1000 + visits(st), mood: info.mood, day: c.day, still, home: home(info), moon: { x: mx, svg: moon(c, now, mx) }, ink, clear: phone ? 122 : 262, ...fx });
     const calm = stage(true);
     c.put(sy, low, stage(false), { ...calm, css: `${calm.css}${calm.freeze}` });
     c.put(sy, low, { svg: `<g transform="translate(${side - 1} ${sy - 1})">${rub(W - 12, 242, ink.paper)}</g>` });

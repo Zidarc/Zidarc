@@ -50,15 +50,22 @@ function scribble(poly, gap, angle, c, w, inset = 3) {
 
 // ---------- the sheet ----------
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+// Dark and light paper get the same strokes in other colours, so the wax is only worked out once per stretch.
+const laid = new Map();
+function wax(plan, k, dpr, seed) {
+  const key = [seed, k, dpr, plan.width, plan.height, plan.strokes.length, plan.strokes[0]?.line[0]].join();
+  if (!laid.has(key)) laid.set(key, layWax({ ...plan, scale: k * dpr, dpr, seed }));
+  return laid.get(key);
+}
 // seed: the same seed always gives the same hand, so an unchanged drawing is an unchanged file.
 function sheet(w, h, seed = 40, dpr = DPR) {
   const W = Math.round(w * dpr), H = Math.round(h * dpr), buf = new Uint8ClampedArray(W * H * 4);
   function stamp(plan, x, y, k, colour) {
-    const wax = layWax({ ...plan, scale: k * dpr, dpr, seed: seed++ }), dabs = new Uint8ClampedArray(wax.width * wax.height * 4);
-    layDabs(dabs, wax, plan.strokes.map(s => rgb(s.colour || colour)), 0, wax.at.length);
+    const coat = wax(plan, k, dpr, seed++), dabs = new Uint8ClampedArray(coat.width * coat.height * 4);
+    layDabs(dabs, coat, plan.strokes.map(s => rgb(s.colour || colour)), 0, coat.at.length);
     const ox = Math.round((x + plan.x * k) * dpr), oy = Math.round((y + plan.y * k) * dpr);
-    for (let j = Math.max(0, -oy); j < wax.height && oy + j < H; j++) for (let i = Math.max(0, -ox); i < wax.width && ox + i < W; i++) {
-      const s = (j * wax.width + i) * 4, a = dabs[s + 3] / 255;
+    for (let j = Math.max(0, -oy); j < coat.height && oy + j < H; j++) for (let i = Math.max(0, -ox); i < coat.width && ox + i < W; i++) {
+      const s = (j * coat.width + i) * 4, a = dabs[s + 3] / 255;
       if (!a) continue;
       const d = ((oy + j) * W + ox + i) * 4, under = (buf[d + 3] / 255) * (1 - a), all = a + under;
       for (let c = 0; c < 3; c++) buf[d + c] = (dabs[s + c] * a + buf[d + c] * under) / all;
@@ -118,11 +125,12 @@ const chunk = (type, data) => {
   return out;
 };
 // A palette PNG: crayon needs few colours, so this is about a quarter of the size of a full-colour one.
-function png(w, h, at, { exact, solid } = {}) {
+// Takes w x h pixels of the sheet from x, y. solid: they're all this colour; exact: a colour to keep as it is.
+function png({ buf, w: across }, x, y, w, h, { exact, solid } = {}) {
   const seen = new Map(), key = new Uint32Array(w * h);
   for (let i = 0; i < key.length; i++) {
-    const p = at(i), a = Math.round(p[3] / 36.43) * 36.43;
-    const v = a < 1 ? 0 : solid || (exact && Math.abs(p[0] - exact[0]) + Math.abs(p[1] - exact[1]) + Math.abs(p[2] - exact[2]) < 12) ? ((Math.round(a) << 24) | 4096) >>> 0 : ((Math.round(a) << 24) | (Math.min(15, Math.round(p[0] / 17)) << 8) | (Math.min(15, Math.round(p[1] / 17)) << 4) | Math.min(15, Math.round(p[2] / 17))) >>> 0;
+    const p = ((y + Math.floor(i / w)) * across + x + (i % w)) * 4, r = buf[p], g = buf[p + 1], b = buf[p + 2], a = Math.round(buf[p + 3] / 36.43) * 36.43;
+    const v = a < 1 ? 0 : solid || (exact && Math.abs(r - exact[0]) + Math.abs(g - exact[1]) + Math.abs(b - exact[2]) < 12) ? ((Math.round(a) << 24) | 4096) >>> 0 : ((Math.round(a) << 24) | (Math.round(r / 17) << 8) | (Math.round(g / 17) << 4) | Math.round(b / 17)) >>> 0;
     key[i] = v; seen.set(v, (seen.get(v) || 0) + 1);
   }
   const only = solid || exact, parts = v => v & 4096 ? [...only, v >>> 24] : [((v >> 8) & 15) * 17, ((v >> 4) & 15) * 17, (v & 15) * 17, v >>> 24];
@@ -132,9 +140,9 @@ function png(w, h, at, { exact, solid } = {}) {
     index.set(v, palette.reduce((best, u, i) => far(parts(u)) < far(parts(palette[best])) ? i : best, 0));
   }
   const rows = Buffer.alloc((w + 1) * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) rows[y * (w + 1) + 1 + x] = index.get(key[y * w + x]);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) rows[j * (w + 1) + 1 + i] = index.get(key[j * w + i]);
   const head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head.set([8, 3, 0, 0, 0], 8);
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('PLTE', Buffer.from(palette.flatMap(v => parts(v).slice(0, 3)))), chunk('tRNS', Buffer.from(palette.map(v => parts(v)[3]))), chunk('IDAT', zlib.deflateSync(rows, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('PLTE', Buffer.from(palette.flatMap(v => parts(v).slice(0, 3)))), chunk('tRNS', Buffer.from(palette.map(v => parts(v)[3]))), chunk('IDAT', zlib.deflateSync(rows, { level: 7 })), chunk('IEND', Buffer.alloc(0))]);
 }
 // The drawn part of a sheet between y0 and y1 (and x0 and x1) as an <image>, trimmed to what's on it.
 function snip(s, x0, y0, x1, y1, { attrs = '', ...colours } = {}) {
@@ -142,7 +150,7 @@ function snip(s, x0, y0, x1, y1, { attrs = '', ...colours } = {}) {
   let l = c, r = a, t = d, u = b;
   for (let y = b; y < d; y++) for (let x = a; x < c; x++) if (s.buf[(y * s.w + x) * 4 + 3] > 18) { if (x < l) l = x; if (x >= r) r = x + 1; if (y < t) t = y; u = y + 1; }
   if (r <= l) return '';
-  const w = r - l, h = u - t, file = png(w, h, i => s.buf.subarray(((t + Math.floor(i / w)) * s.w + l + (i % w)) * 4), colours);
+  const w = r - l, h = u - t, file = png(s, l, t, w, h, colours);
   return `<image${attrs} x="${l / s.dpr}" y="${t / s.dpr}" width="${w / s.dpr}" height="${h / s.dpr}" href="data:image/png;base64,${file.toString('base64')}"/>`;
 }
 
@@ -232,6 +240,7 @@ const ALIVE = [[0, 0.7], [1, 0.7], [0, 0.7], [1, 0.7], [0, 0.7], [2, 0.16], [0, 
 // A piece's title is what it says, and becomes the README's alt text. Pieces with something moving also get a -still copy.
 function stretch(seed, draw, write = (f, s) => fs.writeFileSync(path.join(ASSETS, f), s)) {
   const moving = new Set(), done = [];
+  laid.clear();
   for (const day of [false, true]) for (const phone of [false, true]) {
     const W = phone ? 390 : 846, L = phone ? 24 : 50, ink = day ? LIGHT : DARK, s = sheet(W, 1500, seed), words = [], alive = [], raw = [];
     const c = {
