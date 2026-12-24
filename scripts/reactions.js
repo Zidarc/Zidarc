@@ -3,8 +3,9 @@ const M = require('./scene/cat-model');
 const S = require('./scene/scenes');
 const { encode } = require('./gif');
 
+const { SKY } = S;
+
 const CW = 96, CH = 64, SCALE = 4, SURF = 52;
-const SKY = ['#04050c', '#070a17', '#0b1022', '#10172e', '#161f3b'];
 const RAINBOW = ['#3a1030', '#10203a', '#0c3424', '#3a2a08'];
 
 const SPR = {

@@ -1,4 +1,4 @@
-// Numbers and recent public events from the GitHub API, for the meter room and the noticeboard (lobby.js).
+// Numbers and recent public events from the GitHub API, for the last lines of the page (end() in page.js).
 async function api(token, url, body) {
   const res = await fetch(url, {
     method: body ? 'POST' : 'GET',
@@ -52,7 +52,7 @@ async function fetchStats(login, token) {
 }
 
 // ---------- activity feed ----------
-// Each event becomes { date, did, what }, one note on the board.
+// Each event becomes { date, did, what }.
 function describe(e, login) {
   const p = e.payload, repo = e.repo.name;
   const own = repo.toLowerCase() === `${login}/${login}`.toLowerCase();

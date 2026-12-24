@@ -1,8 +1,8 @@
 // Billo the cat: her rules. State lives in cat/state.json; this file changes it, writes the bot's replies and hands
-// the current picture of her life to billo.js (her floor of the building) and sticker.js.
+// the current picture of her life to billo.js (her part of the page) and sticker.js.
 const fs = require('fs');
 const path = require('path');
-const { ROOT, ASSETS } = require('./building');
+const { ROOT, ASSETS } = require('./paper');
 const X = require('./scene/extras');
 const renderBillo = require('./billo');
 const { renderSticker } = require('./sticker');
@@ -172,7 +172,7 @@ function apply(st, action, user, now) {
     `<img src="${sticker}?v=${v}" width="420" alt="friend of Billo sticker" />`, '',
     'Put it on your own profile README (it updates as you visit):', '',
     '```md', `[![friend of Billo](${sticker})](https://github.com/${PROFILE})`, '```', '',
-    'Your face is on her wall now too.',
+    'Your photo is hanging over her walk now, and you have a crayon cat of your own.',
   );
   else out.push(`You're friend **#${st.ids[user]}** of Billo.`);
   out.push('', 'This issue closes itself. Thanks for visiting! ♥');
@@ -202,12 +202,12 @@ function codeNote(st, now) {
   const c = st.code;
   if (!c.lastDay) return null;
   const n = dayDiff(pktDay(now), c.lastDay);
-  if (n >= 2) return { text: `${OWNER} hasn't committed in ${n} days.`, lines: [`${OWNER}, code pls`, 'no commits...', 'go push something!', 'commits = food'] };
-  const fed = c.at && now - new Date(c.at) < 86400000 ? `, and ${c.commits} commit${c.commits === 1 ? '' : 's'} fed her` : '';
-  return { text: `${OWNER} coded ${n === 1 ? 'yesterday' : 'today'}${fed}.`, lines: [`${OWNER} coded today`, 'commits = food', 'good dev.'] };
+  if (n >= 2) return { text: `i haven't committed anything in ${n} days.`, lines: [`${OWNER}, code pls`, 'no commits...', 'go push something!', 'commits = food'] };
+  const fed = c.at && now - new Date(c.at) < 86400000 ? `, so she got ${c.commits} commit${c.commits === 1 ? '' : 's'} for dinner` : '';
+  return { fresh: !!fed, text: `i coded ${n === 1 ? 'yesterday' : 'today'}${fed}.`, lines: [`${OWNER} coded today`, 'commits = food', 'good dev.'] };
 }
 
-// Everything billo.js needs to draw her floor.
+// Everything billo.js needs to draw her.
 const info = (st, now) => ({
   st, now, avatar, badges: BADGES, goal: GOAL, mood: mood(st, now), past: a => ALL[a].past,
   today: st.daily.day === pktDay(now) ? st.daily.n : 0,

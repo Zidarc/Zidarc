@@ -1,146 +1,169 @@
-// Billo's floor: the big screen with her live walk, how she's doing, the buttons, and the neighbours who visit her.
+// Billo's part of the page: her walk, how she's doing, the buttons, and everyone who visits her.
 // Everything here is drawn from cat/state.json; the rules live in cat-core.js.
-const B = require('./building');
+const { stretch, sheet, snip, rub, curve, oval, scribble, measure, clip, run, wobbler } = require('./paper');
 const S = require('./scene/scenes');
 const X = require('./scene/extras');
+const K = require('./kitties');
 const { renderStage } = require('./scene/stage');
-const { CELL, SIGN, PAINT, text, para, measure, clip, lettering } = B;
+const { heading } = require('./page');
 
 const OWNER = 'Ali';
-// She gets a new walk every day and on every visit. Not more often: each new walk adds about 160 KB to the repo's history.
+// She gets a new walk every day and on every visit. Not more often: each new walk adds about 200 KB to the repo's history.
 const DAY = 86400000;
-const FEELS = { happy: 'is happy', normal: 'is chilling', hungry: 'is hungry', bored: 'is bored', sleepy: 'is asleep' };
+const FEELS = { happy: 'happy', normal: 'chilling', hungry: 'hungry', bored: 'bored', sleepy: 'asleep' };
 const DID = { feed: 'fed', play: 'played with', pet: 'petted', catnip: 'gave catnip to', laser: 'chased a laser with' };
 const day = d => new Date(new Date(d).getTime() + 5 * 3600000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const visits = st => Object.values(st.counts).reduce((a, b) => a + b, 0);
+const best = st => Object.entries(st.friends).sort((a, b) => b[1] - a[1]).slice(0, 6);
 
-// Everyone she knows, latest visitor first (streaks remember each person's last day).
+const INTRO = "she's a real pet, sort of. she gets hungry when nobody visits, and my commits feed her too.";
+const HOW = 'pick one and press Create on the next page. give her half a minute, then refresh.';
+
+// ---------- in words ----------
+function mood({ st, mood, party, special, today, goal }) {
+  const fish = Math.round(st.fullness / 10), bowl = fish ? `${plural(fish, 'fish', 'fish')} out of 10 in her belly` : 'nothing in her belly';
+  const now = {
+    happy: `she's in a great mood, with ${bowl}.`, normal: `she's alright, with ${bowl}.`, hungry: `she's *hungry*. there's ${bowl}.`,
+    bored: `she's *bored*. somebody play with her? (${bowl}.)`, sleepy: `shh, she's asleep. ${bowl}.`,
+  }[mood];
+  return [now, party ? "it's party day: ten friends came by!" : today ? `${plural(today, 'visit')} so far today, and ${goal} in a day makes it a party.` : '', special ? `${special === 'catnip' ? 'she found catnip' : 'somebody brought a laser'}, thanks to ${st.special.by}.` : ''].filter(Boolean).join(' ');
+}
+const outside = ({ weather, season, code }) => [weather ? `Karachi is ${Math.round(weather.temp)}°C and ${X.WEATHER_LABEL[weather.kind]}.` : '', code?.text, season ? season.label : ''].filter(Boolean).join(' ');
+
+// ---------- her walk ----------
+// Where today's walk starts. The rest of it is luck.
+const home = ({ mood, code, season, weather, now }) => season?.id === 'eid' ? 'bazaar' : mood === 'hungry' ? 'aquarium' : mood === 'sleepy' ? 'moon' : ['rain', 'storm'].includes(weather?.kind) ? 'balcony' : code?.fresh && Math.floor(now / DAY) % 3 === 0 ? 'desk' : season?.id === 'winter' && Math.floor(now / DAY) % 3 === 1 ? 'snowfield' : null;
+
+function stageFx(info, light) {
+  const { st, now, season, weather, party, special } = info, r = S.rng(Math.floor(now / DAY) * 7 + 3), last = st.recent[0], lines = [...info.code?.lines || []];
+  if (last && now - new Date(last.at) < DAY) lines.push(`thx @${last.user}!`, `hi @${last.user}`, `@${last.user} ${info.past(last.action)} me`);
+  return { fx: [X.lifeFx(r, light), X.weatherFx(r, weather?.kind, light), X.seasonFx(r, season), party ? X.partyFx(r) : {}, X.specialFx(r, special), { lines }], hat: party ? 'party' : season?.hat || null };
+}
+
+// Today's real moon (or the sun, on light paper), in crayon, hung in the sky behind the scenes.
+function moon(c, now, x) {
+  const s = sheet(110, 110, 91), { ink } = c, [cx, cy, r] = [55, 55, 25];
+  if (c.day) {
+    s.draw([...scribble(oval(cx, cy, r - 6, r - 6), 5, 0.6, ink.gold, 6, 1), { pts: oval(cx, cy, r - 5, r - 5), c: ink.gold, w: 4 }, ...Array.from({ length: 9 }, (_, i) => { const a = i * 0.698; return { pts: [[cx + Math.cos(a) * 28, cy + Math.sin(a) * 28], [cx + Math.cos(a) * 40, cy + Math.sin(a) * 40]], c: ink.gold, w: 4 }; })]);
+  } else {
+    const age = ((now - Date.UTC(2000, 0, 6, 18, 14)) / DAY / 29.530588) % 1, k = Math.cos(age * 2 * Math.PI), q = age < 0.5 ? 1 : -1; // k: 1 new, -1 full; lit on the right while it grows
+    const rim = Array.from({ length: 17 }, (_, i) => { const a = -Math.PI / 2 + (i / 16) * Math.PI; return [cx + q * Math.cos(a) * r, cy + Math.sin(a) * r]; }), inner = Array.from({ length: 17 }, (_, i) => { const a = Math.PI / 2 - (i / 16) * Math.PI; return [cx + q * k * Math.cos(a) * r, cy + Math.sin(a) * r]; });
+    s.draw([{ pts: oval(cx, cy, r, r), c: ink.dim, w: 2.6 }, ...(k < 0.96 ? [...scribble([...rim, ...inner], 4.4, 0.7, ink.gold, 5.5, 1), { pts: [...rim, ...inner, rim[0]], c: ink.gold, w: 3 }] : [])]);
+  }
+  return `<g transform="translate(${x * 3 - 55} -8)">${snip(s, 0, 0, 110, 110)}</g>`;
+}
+
+// A string across the top of her walk: photos of the latest visitors, then whatever the season hangs up.
 const byLatest = st => [...new Set([...st.recent.map(v => v.user), ...Object.keys(st.friends).sort((a, b) => (st.streaks[b]?.day || '').localeCompare(st.streaks[a]?.day || ''))])];
-
-// What the outside world adds to her walk. left: where the view starts, so hanging things stay in the picture.
-function stageFx(info, light, left, width) {
-  const { st, now, season, weather, party, special, avatar } = info;
-  const r = S.rng(Math.floor(now / DAY) * 7 + 3), last = st.recent[0];
-  const friends = byLatest(st).slice(0, width > 400 ? 4 : 2).map(user => ({ user, avatar: avatar(user) }));
-  const lines = [...info.code?.lines || []];
-  if (last && now - new Date(last.at) < 86400000) lines.push(`thx @${last.user}!`, `hi @${last.user}`, `@${last.user} ${info.past(last.action)} me`);
-  return {
-    fx: [X.weatherFx(r, weather?.kind, light), X.seasonFx(r, season, left + 30 + friends.length * 46), party ? X.partyFx(r) : {}, X.specialFx(r, special), X.polaroids(friends, left), { lines }],
-    hat: party ? 'party' : season?.hat || null, hang: friends.length > 0 || !!season,
-  };
-}
-
-function story(info) {
-  const { st, weather, season, special, party, code } = info, last = st.recent[0];
-  return [
-    weather ? `Karachi is ${Math.round(weather.temp)}°C and ${X.WEATHER_LABEL[weather.kind]}.` : '',
-    code?.text, last ? `Last visit: ${last.user} ${DID[last.action]} her on ${day(last.at)}.` : 'Nobody has visited yet. Be the first!',
-    party ? "It's party day: ten friends came by!" : '', special ? `${special === 'catnip' ? 'She found catnip' : 'Someone brought a laser'}, thanks to ${st.special.by}.` : '',
-    season ? season.label : '',
-  ].filter(Boolean).join(' ');
-}
-
-const billo = info => c => {
-  const { cv, phone, t, L, R } = c, { st } = info, gx = Math.round(L / CELL), w = phone ? 102 : 240;
-  // Neon name and how she feels.
-  const size = phone ? SIGN.l : SIGN.xl, base = phone ? 64 : 78, neon = { fg: c.day ? '#c2264f' : '#ff7d9c', lo: c.day ? '#f0a3b6' : '#7d2340' };
-  let svg = lettering(st.name, L, base, size, neon) + text(FEELS[info.mood], L + measure(`${st.name} `, 'sign', size), base, { font: 'sign', size: phone ? SIGN.m : SIGN.l, fill: t.text });
-
-  // Her walk, on a hoarding fixed to the wall.
-  const sy = phone ? 28 : 34, view = phone ? [247, w * CELL] : [48, w * CELL], fx = stageFx(info, c.day, ...view);
-  cv.rect(gx - 2, sy - 2, w + 4, 84, '#2a1a16'); cv.rect(gx - 2, sy - 2, w + 4, 1, '#6b4630'); cv.rect(gx - 2, sy + 82, w + 4, 1, t.slabLo);
-  const stage = renderStage({ x: L - view[0], y: sy * CELL, view, seed: Math.floor(info.now / DAY) * 1000 + visits(st), mood: info.mood, day: c.day, still: c.still, ...fx });
-  svg += stage.svg;
-
-  // Meters: ten little things each, filled as far as she is.
-  let y = sy + 92;
-  const meter = (label, value, name, on) => {
-    const mx = phone ? gx : gx + w - 109, lx = mx * CELL, step = phone ? 10 : 11;
-    if (phone) { svg += text(label, L, y * CELL, { font: 'bold', size: 16, fill: t.text }) + text(value, R, y * CELL, { size: 16, fill: t.soft, anchor: 'end' }); y += 3; }
-    else svg += text(label, lx - 108, y * CELL + 6, { font: 'bold', size: 16, fill: t.text }) + text(value, lx - 108, y * CELL + 25, { size: 15, fill: t.soft });
-    for (let i = 0; i < 10; i++) B.icon(cv, name, mx + i * step + ((9 - B.iconW(name)) >> 1), y, i < on ? null : t.off);
-    y += phone ? 18 : 15;
-  };
-  const tw = phone ? R - L : 260, tale = para(story(info), L, y * CELL + (phone ? 0 : 6), tw, { size: 16, lh: 23, fill: t.text });
-  if (phone) y = Math.ceil(tale.end / CELL) + 12;
-  const tenths = v => (v > 0 ? Math.max(1, Math.round(v / 10)) : 0);
-  meter('Belly', `${st.fullness}% full`, 'fish', tenths(st.fullness));
-  meter('Fun', `${st.happiness}% happy`, 'yarn', tenths(st.happiness));
-  meter('Party', info.party ? 'on right now!' : `${info.today} of ${info.goal} visits`, 'paw', info.party ? 10 : info.today);
-  svg += tale.svg;
-
-  const how = para('Pick a button and press Create. She reacts here in about 30 seconds.', L, Math.max(y * CELL + 9, tale.end + 35), R - L, { font: 'bold', size: 16, lh: 22, fill: t.gold });
-  return { svg: svg + how.svg, h: Math.ceil(how.end / CELL) + 3, css: `${stage.css}.bob{animation:bob 2.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-3px)}}`, defs: stage.defs, freeze: stage.freeze };
+const GARLAND = {
+  winter: (s, x, y, i) => { const c = ['#ff4a5e', '#ffcc33', '#4fc3dc', '#7ed67a'][i % 4]; s.draw([{ pts: [[x, y], [x, y + 6]], c: '#7a4560', w: 2 }, ...scribble(oval(x, y + 13, 5.5, 7), 3, 0.4, c, 4, 0.5), { pts: oval(x, y + 13, 5.5, 7), c, w: 2.6 }], 0, 0, { m: 0.5 }); },
+  flags: cols => (s, x, y, i) => { const c = cols[i % cols.length], p = [[x - 9, y], [x + 9, y + 1], [x, y + 20]]; s.draw([...scribble(p, 4, 0.3, c, 4.4, 0.5), { pts: [...p, p[0]], c, w: 2.6 }], 0, 0, { m: 0.6 }); },
+  halloween: (s, x, y) => { s.draw([{ pts: [[x, y], [x, y + 6]], c: '#6a9a4a', w: 3 }, ...scribble(oval(x, y + 15, 11, 9), 3.6, 0.3, '#ff8a2a', 4.6, 0.5), { pts: oval(x, y + 15, 11, 9), c: '#ff8a2a', w: 2.8 }, { pts: [[x - 5, y + 12], [x - 3, y + 14]], c: '#2a0a18', w: 3 }, { pts: [[x + 5, y + 12], [x + 3, y + 14]], c: '#2a0a18', w: 3 }, { pts: [[x - 5, y + 19], [x, y + 20], [x + 5, y + 18]], c: '#2a0a18', w: 2.4 }], 0, 0, { m: 0.4 }); },
+  eid: (s, x, y) => { const p = [[x - 7, y + 9], [x + 7, y + 9], [x + 9, y + 20], [x, y + 30], [x - 9, y + 20]]; s.draw([{ pts: [[x, y], [x, y + 9]], c: '#e0a02e', w: 2.4 }, ...scribble(p, 4, 0.5, '#ffcc33', 4.4, 0.5), { pts: [...p, p[0]], c: '#e0a02e', w: 2.8 }], 0, 0, { m: 0.5 }); },
 };
-
-// Three painted push-buttons, cut into three images so each can be its own link.
-const BUTTONS = [['Feed', 'fish', 'gold'], ['Play', 'yarn', 'teal'], ['Pet', 'paw', 'red']];
-function buttons(c) {
-  const { cv, phone, t } = c, h = phone ? 33 : 23, w = phone ? 30 : 68, y = 4;
+GARLAND.newyear = GARLAND.flags(['#ffcc33', '#ff6f91', '#4fc3dc']); GARLAND.birthday = GARLAND.flags(['#ff6f91', '#ffcc33', '#4fc3dc', '#7ed67a']); GARLAND.azadi = GARLAND.flags(['#1f9a52', '#fff6ef']);
+function string(c, info, y) {
+  const { s, ink, phone, W } = c, friends = byLatest(info.st).slice(0, phone ? 3 : 4), hang = GARLAND[info.season?.id];
+  if (!friends.length && !hang) return;
+  const sag = x => y + 15 * Math.sin((x / W) * Math.PI), pts = Array.from({ length: 9 }, (_, i) => { const x = 12 + (i * (W - 24)) / 8; return [x, sag(x)]; });
+  s.from('string'); s.line(pts, ink.dim, 2.6);
   let svg = '';
-  BUTTONS.forEach(([label, name, col], i) => {
-    const p = PAINT[col], x = (phone ? [7, 43, 80] : [18, 104, 190])[i], iw = B.iconW(name) * 2;
-    cv.rect(x - 1, y + 1, w + 2, h + 2, t.slabLo);
-    B.board(cv, x, y, w, h, p); cv.rect(x, y + h, w, 2, p.lo);
-    const ix = phone ? x + ((w - iw) >> 1) : x + 8, iy = phone ? y + 5 : y + ((h - B.ICONS[name].length * 2) >> 1);
-    B.ICONS[name].forEach((row, r) => [...row].forEach((ch, k) => { if (ch !== '.') cv.rect(ix + k * 2, iy + r * 2, 2, 2, 'kqw'.includes(ch) ? p.bg : p.fg); }));
-    svg += phone ? lettering(label, (x + w / 2) * CELL, (y + h - 5) * CELL, SIGN.s, p, 'middle') : lettering(label, (x + 32) * CELL, (y + 15) * CELL + 1, SIGN.m, p);
+  friends.forEach((user, i) => {
+    const x = (phone ? 46 : 76) + i * 56, q = wobbler(i + 5), pic = info.avatar(user), name = clip(user, 38, 11);
+    svg += `<g transform="translate(${x} ${sag(x).toFixed(1)})"><g class="pol" style="animation-delay:-${(i * 0.7).toFixed(1)}s"><path d="${q.box(-22, 3, 44, 54)}" fill="#fff6ea" stroke="#d9c3b8" stroke-width="1.2"/>${pic ? pic(-17, 8, 3.4) : '<path d="M-17 8h34v34h-34z" fill="#c9b3bd"/>'}<path d="${q.box(-17, 8, 34, 34)}" fill="none" stroke="#2a0f1c" stroke-width="1.5"/>${run(name, -measure(name, 11) / 2, 53, 11, '#4a2a38')}<path d="${q.box(-3, -2, 6, 9)}" fill="${ink.hot}"/></g></g>`;
   });
-  return { flush: true, slices: 3, svg, h: y + h + 11 };
+  if (svg) c.put(y, y + 70, { svg, css: '.pol{animation:pol 4.4s ease-in-out infinite}@keyframes pol{0%,100%{transform:rotate(-3.5deg)}50%{transform:rotate(3.5deg)}}' }, null, true);
+  if (hang) for (let x = (phone ? 46 : 76) + friends.length * 56 + 6, i = 0; x < W - 22; x += phone ? 34 : 40, i++) hang(s, x, sag(x), i);
 }
 
-// The buzzer panel by the door: who comes round most, their badges, and the latest visits.
-function visitLog(st) {
-  const groups = [];
-  for (const v of st.recent) {
-    const d = day(v.at), g = groups.find(q => q.user === v.user && q.d === d);
-    if (g) { if (!g.did.includes(DID[v.action])) g.did.push(DID[v.action]); } else groups.push({ user: v.user, d, did: [DID[v.action]] });
-  }
-  return groups.slice(0, 3).map(g => [g.d, `${g.user} ${g.did.length > 1 ? `${g.did.slice(0, -1).join(', ')} and ${g.did.at(-1)}` : g.did[0]} her`]);
-}
-const neighbours = info => c => {
-  const { cv, phone, t, L, R } = c, { st, badges, avatar } = info, gx = Math.round(L / CELL), w = phone ? 102 : 240;
-  const n = Object.keys(st.friends).length, best = Object.entries(st.friends).sort((a, b) => b[1] - a[1]).slice(0, 6);
-  const count = para(n ? `${plural(n, 'friend')}, ${plural(visits(st), 'visit')}. Fed ${st.counts.feed || 0} times, played with ${st.counts.play || 0}, petted ${st.counts.pet || 0}.` : 'No friends yet. Be the first on the panel!', L, phone ? 82 : 86, R - L, { size: 16, lh: 22, fill: t.soft });
-  let svg = text('Her neighbours', L, 58, { font: 'sign', size: SIGN.m, fill: t.text }) + count.svg;
-
-  const cols = phone ? 1 : 3, cw = Math.floor((w - 3) / cols), rows = Math.ceil(best.length / cols), top = Math.ceil(count.end / CELL) + 6, rh = 18;
-  if (best.length) {
-    cv.rect(gx, top, w, rows * rh + 5, '#8a6128'); cv.rect(gx, top, w, 1, '#e0b766'); cv.rect(gx, top + rows * rh + 4, w, 1, '#543a14');
-    for (const [sx, sy] of [[1, 2], [w - 2, 2], [1, rows * rh + 2], [w - 2, rows * rh + 2]]) cv.px(gx + sx, top + sy, '#e0b766');
-  }
-  best.forEach(([user, k], i) => {
-    const x = gx + 3 + (i % cols) * cw, y = top + 3 + Math.floor(i / cols) * rh, bw = cw - 2;
-    cv.rect(x, y, bw, rh - 2, '#fff3d6'); cv.rect(x, y + rh - 3, bw, 1, '#d8c49a'); cv.rect(x + 2, y + 2, 12, 12, '#3b2418');
-    const pic = avatar(user), tx = (x + 17) * CELL;
-    svg += pic ? pic((x + 3) * CELL, (y + 3) * CELL, 3) : `<rect x="${(x + 3) * CELL}" y="${(y + 3) * CELL}" width="30" height="30" fill="#7a6a90"/>`;
-    svg += text(clip(user, (bw - 19) * CELL, 'bold', 15), tx, y * CELL + 19, { font: 'bold', size: 15, fill: '#2a1a12' }) + text(plural(k, 'visit'), tx, y * CELL + 38, { size: 14, fill: '#6b4a32' });
-    (st.badges[user] || []).filter(b => badges[b]).forEach((b, j) => B.icon(cv, b, x + 17 + Math.ceil(measure(plural(k, 'visit'), 'body', 14) / CELL) + 4 + j * 9, y + 8));
-  });
-
-  let y = (top + rows * rh + (best.length ? 5 : 0)) * CELL + 34;
-  for (const [d, line] of visitLog(st)) {
-    const p = para(line, L + 66, y, R - L - 66, { size: 16, lh: 21, fill: t.text });
-    svg += text(d, L, y, { font: 'bold', size: 16, fill: t.gold }) + p.svg;
-    y = p.end + 25;
-  }
-  // What the badges mean.
-  y += 12;
-  let x = gx;
-  for (const [id, b] of Object.entries(badges)) {
-    const lw = Math.ceil(measure(b.name, 'body', 14) / CELL) + 10;
-    if (x + lw > gx + w) { x = gx; y += 27; }
-    B.icon(cv, id, x, Math.round(y / CELL) - 5); svg += text(b.name, (x + 9) * CELL, y + 1, { size: 14, fill: t.soft });
-    x += lw + (phone ? 5 : 7);
-  }
-  return { svg, h: Math.ceil(y / CELL) + 8 };
+// ---------- everyone who comes by ----------
+// Their badges float around their cat.
+const FLAIR = {
+  regular: ['crown', 0.22, 'gold', 'crown: 50 visits'], streak: ['bolt', 0.2, 'gold', 'lightning: seven days in a row'], owl: ['moon', 0.18, 'gold', 'moon: came by while she slept'],
+  party: ['sparkle', 0.2, 'pink', 'star: the visit that started a party'], secret: ['spiral', 0.16, 'lilac', 'swirl: knows a secret word'],
 };
+// A long name goes on two lines, broken at a dash.
+function nameLines(user, width, size) {
+  if (measure(user, size) <= width) return [user];
+  const at = [...user].map((ch, i) => (ch === '-' ? i + 1 : 0)).filter(i => i && measure(user.slice(0, i), size) <= width).pop();
+  return at ? [user.slice(0, at), clip(user.slice(at), width, size)] : [clip(user, width, size)];
+}
+function friends(c, st, y0) {
+  const { s, ink, phone, L, W } = c, list = best(st), n = Object.keys(st.friends).length, last = st.recent[0];
+  s.from('friends');
+  heading(c, 'people who come by', y0 + (phone ? 50 : 56), 'lilac', phone ? 21 : 30);
+  let y = c.say(n ? `${plural(n, 'friend')} so far, ${plural(visits(st), 'visit')}. ${last ? `${last.user} ${DID[last.action]} her last, on ${day(last.at).toLowerCase()}.` : ''}` : 'nobody yet. you could be the first!', L, y0 + (phone ? 82 : 92), { width: W - 2 * L });
+  const cols = phone ? 3 : 6, edge = phone ? 14 : 34, cw = (W - 2 * edge) / cols, size = phone ? 16 : 18, rh = phone ? 162 : 186, worn = new Set();
+  list.forEach(([user, k], i) => {
+    const v = K.visitorCat(user, st.ids[user]), side = v.flip ? -1 : 1, x = edge + cw * ((i % cols) + 0.5), g = y + (Math.floor(i / cols) + 1) * rh - (phone ? 42 : 40), q = (phone ? 0.42 : 0.46) + Math.min(0.12, Math.log10(k) * 0.07), cx = x - (v.pose === 'sit' ? 9 : 0) * side;
+    s.from(user);
+    s.draw(K[v.pose](K.coat(v.coat, c.day), user === last?.user && v.mood !== 'happy' ? 'happy' : v.mood), cx, g - K.FEET[v.pose] * q, { k: q, flip: v.flip, line: 2.7 });
+    (st.badges[user] || []).filter(b => FLAIR[b]).forEach((b, j) => {
+      const [name, big, col] = FLAIR[b], [fx, fy] = v.pose === 'sit' ? [-112 * q * side, -(150 * q) + j * 25] : [(4 + j * 25) * side, -(v.pose === 'walk' ? 104 : 60) * q - 20];
+      worn.add(b); s.doodle(name, cx + fx, g + fy, big, ink[col], { line: 3 });
+    });
+    nameLines(user, cw - 4, size).forEach((line, j) => c.say(line, x, g + 22 + j * size, { size, width: 999, anchor: 'middle' }));
+  });
+  y += Math.ceil(list.length / cols) * rh + (list.some(([u]) => nameLines(u, cw - 4, size).length > 1) ? 12 : 0);
+  if (worn.size) y = c.say(Object.keys(FLAIR).filter(b => worn.has(b)).map(b => FLAIR[b][3]).join('. ') + '.', L, y + (phone ? 14 : 16), { size: size - 1, fill: ink.faint });
+  return Math.round(y + 16);
+}
+
+// A fish, about 40px long. on: the paper, when it's drawn over her walk.
+function fish(s, x, y, c, eye, o = {}) {
+  const f = curve([[-18, 0], [-7, -8], [5, -5], [16, 5], [16, -8], [5, 5], [-7, 7]], true);
+  s.draw([{ cut: f }, ...scribble(oval(-6, 0, 11, 7), 3.4, 0.6, c, 4, 0), { pts: f, c, w: 2.8 }, { pts: [[-12, -2], [-11, -1]], c: eye, w: 3 }], x, y, { m: 0.5, ...o });
+}
+
+const WORDS = [['feed', 'feed her', 'Feed Billo'], ['play', 'play', 'Play with Billo', 'spiral'], ['pet', 'pet', 'Pet Billo', 'heart']];
 
 module.exports = info => {
-  const { st } = info;
-  B.floor('billo', `${st.name} the cat ${FEELS[info.mood]}: ${st.fullness}% full, ${st.happiness}% happy, ${info.today} of ${info.goal} visits today. ${story(info)}`, billo(info));
-  B.floor('btn', ['Feed Billo', 'Play with Billo', 'Pet Billo'], buttons);
-  B.floor('neighbours', `Billo's neighbours. ${Object.entries(st.friends).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([u, n]) => `${u}: ${plural(n, 'visit')}`).join(', ')}.`, neighbours(info));
+  const { st, now } = info, words = mood(info), sky = outside(info);
+  stretch(41, c => {
+    const { s, ink, phone, W, L, R } = c, pieces = [];
+    heading(c, `and this is ${st.name.toLowerCase()}`, phone ? 54 : 62);
+    const sy = Math.round(c.say(INTRO, L, phone ? 84 : 98, { width: W - 2 * L }) + (phone ? 20 : 24)), low = sy + 240;
+
+    // Her walk is a real scene; the crayon around it takes over where it ends.
+    const side = 7, view = phone ? [221, W - 14] : [4, W - 14], mx = phone ? 176 : 226, fx = stageFx(info, c.day);
+    const stage = still => renderStage({ x: side - view[0], y: sy, view, seed: Math.floor(now / DAY) * 1000 + visits(st), mood: info.mood, day: c.day, still, home: home(info), moon: { x: mx, svg: moon(c, now, mx) }, ink, ...fx });
+    const calm = stage(true);
+    c.put(sy, low, stage(false), { ...calm, css: `${calm.css}${calm.freeze}` });
+    c.put(sy, low, { svg: `<g transform="translate(${side - 1} ${sy - 1})">${rub(W - 12, 242, ink.paper)}</g>` });
+    string(c, info, sy - 6);
+    // Two kittens came to watch.
+    s.from('kittens');
+    const g = low + (phone ? 26 : 30), k = phone ? 0.42 : 0.52;
+    s.line(phone ? [[14, g], [130, g - 3], [260, g + 2], [378, g - 1]] : [[26, g + 2], [210, g - 3], [430, g + 3], [640, g - 2], [822, g + 2]], ink.dim, 4);
+    s.draw(K.back(K.coat('smoke', c.day), 'open'), phone ? 300 : 652, g - 119 * k, { k, line: 3, on: ink.paper });
+    s.draw(K.back(K.coat('ginger', c.day), 'open'), phone ? 350 : 722, g - 119 * k * 0.8, { k: k * 0.8, flip: true, line: 3, on: ink.paper });
+    // Her bowl, with a fish in it for every third she's full.
+    const bx = phone ? 66 : 124, bowl = [[-38, -22], [38, -23], [27, 3], [-26, 3]];
+    for (let i = Math.min(3, Math.ceil(st.fullness / 34)); i--;) fish(s, bx + [-11, 12, 4][i], g - [29, 30, 42][i], [ink.gold, ink.lilac, ink.pink][i], ink.paper, { flip: i === 1, on: ink.paper });
+    s.draw([{ cut: bowl }, ...scribble(bowl, 5, 0.3, ink.hot, 6, 2), { pts: [...bowl, bowl[0]], c: ink.hot, w: 4 }, { pts: [[-42, -23], [43, -24]], c: ink.pink, w: 5 }], bx, g, { on: ink.paper });
+    const cut = g + (phone ? 38 : 44);
+    pieces.push({ name: 'billo', title: `And this is ${st.name}, my cat. ${INTRO} She is ${FEELS[info.mood]} and out for a walk.`, y0: 0, y1: cut });
+
+    let y = c.say(`${words} ${sky}`, L, cut + (phone ? 18 : 22), { width: R - L, fill: ink.text });
+    y = Math.round(c.say(HOW, L, y + (phone ? 32 : 36), { width: R - L, fill: ink.faint }) + 18);
+    pieces.push({ name: 'mood', title: `${words} ${sky} ${HOW}`.replace(/\*/g, ''), y0: cut, y1: y });
+
+    const bh = phone ? 72 : 92;
+    WORDS.forEach(([id, word, title, icon], i) => {
+      const x0 = Math.round((W / 3) * i), x1 = Math.round((W / 3) * (i + 1)), cx = (x0 + x1) / 2 + (phone ? [3, 0, -3] : [4, 4, -8])[i], rx = phone ? 55 : [122, 92, 82][i], cy = y + bh / 2 - 2, cap = phone ? 16 : 23;
+      s.from(id);
+      s.draw([{ pts: oval(cx, cy, rx, phone ? 26 : 33, -1.9, -6.9), c: ink.hot, w: phone ? 4 : 5 }], 0, 0, { m: 1.3 });
+      const label = phone ? id : word, set = { wordSpacing: 0.7 }, w = s.width(label, cap, set), pic = phone ? 21 : 32, at = cx - (w + pic + 9) / 2;
+      if (!icon) fish(s, at + pic / 2 - 2, cy, ink.lilac, ink.paper, { k: phone ? 0.62 : 0.95, line: 2.8 });
+      else s.doodle(icon, at + pic / 2, cy, (pic / 100) * 0.95, i === 1 ? ink.gold : ink.pink, { line: phone ? 2.8 : 3.4 });
+      s.write(label, at + pic + 9, cy + cap / 2, cap, ink.text, { line: cap * 0.17, m: 0.7, ...set });
+      pieces.push({ name: `btn-${id}`, title, y0: y, y1: y + bh, x0, x1 });
+    });
+    y += bh;
+    const y1 = friends(c, st, y);
+    pieces.push({ name: 'friends', title: `People who come by: ${best(st).map(([u, n]) => `${u}, ${plural(n, 'visit')}`).join('; ') || 'nobody yet'}.`, y0: y, y1 });
+    return { pieces };
+  });
 };
 module.exports.OWNER = OWNER;
