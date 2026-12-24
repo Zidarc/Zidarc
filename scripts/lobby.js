@@ -3,11 +3,15 @@ const B = require('./building');
 const { CELL, SIGN, text, para, measure, clip } = B;
 
 const num = n => n.toLocaleString('en-US');
+const LAMP = ['   |   ', '  _|_  ', ' /___\\ ', '  * *  '];
+const PEEK = [' /\\_/\\ ', '( o.o )', ' > ^ < '];
 const JARS = [['#e2483d', '#a92c2c'], ['#ffb52e', '#c98a1c'], ['#4f8cc4', '#2f659a'], ['#5db36f', '#3a8450'], ['#ff8fab', '#cf5877'], ['#a274e0', '#7748b5']];
 
 const meters = s => c => {
   const { cv, phone, t, L, R } = c, gx = Math.round(L / CELL), w = phone ? 102 : 240;
   let svg = text('Meter room', L, 58, { font: 'sign', size: SIGN.m, fill: t.text }), spin = '';
+  // A lamp on its wire, drawn on the wall in ASCII.
+  svg += B.ascii(LAMP, R - 7 * 9 - (phone ? 0 : 42), 15, { bold: true, fill: t.chalk, paint: q => q === '*' ? t.gold : null });
   // Electricity meters: a glass window, number wheels and a turning disc.
   const list = [[s.contributions, 'contributions this year'], [s.commits, 'commits this year'], [s.current, `day streak (best: ${s.longest})`], [s.repos, 'repositories']];
   const cols = phone ? 2 : 4, mw = phone ? 47 : 51, gap = Math.floor((w - cols * mw) / (cols - 1)), mh = 35, top = 26, rh = mh + 17;
@@ -50,9 +54,12 @@ const meters = s => c => {
 
 const PAPER = ['#fff3d6', '#ffe08a', '#ffd3dc', '#d6ecd0', '#fff3d6', '#cfe4f2'];
 const board = items => c => {
-  const { cv, phone, t, L } = c, gx = Math.round(L / CELL), w = phone ? 102 : 240, cols = phone ? 2 : 3, rows = Math.max(1, Math.ceil(items.length / cols));
+  const { cv, phone, t, L, R } = c, gx = Math.round(L / CELL), w = phone ? 102 : 240, cols = phone ? 2 : 3, rows = Math.max(1, Math.ceil(items.length / cols));
   const nh = phone ? 32 : 29, top = 26, cw = Math.floor((w - 6) / cols), h = rows * (nh + 4) + 7;
   let svg = text('Lobby noticeboard', L, 58, { font: 'sign', size: SIGN.m, fill: t.text });
+  // An ASCII Billo on top of the board, reading along.
+  const px = R - 7 * 9 - (phone ? 0 : 30);
+  svg += B.shape(PEEK, px, top * CELL - 45, { fill: '#0c0a14' }) + B.ascii(PEEK, px, top * CELL - 45, { fill: '#aeb4ec', paint: (q, x, y) => y === 1 && q === 'o' ? '#ffc53d' : (y === 1 && q === '.') || q === '^' ? '#ff7d9c' : null });
   cv.rect(gx, top, w, h, '#6b3e24'); cv.rect(gx, top, w, 1, '#a0683f'); cv.rect(gx + 2, top + 2, w - 4, h - 4, '#b98350');
   for (let i = 0; i < w * 1.4; i++) cv.px(B.ri(c.r, gx + 2, gx + w - 3), B.ri(c.r, top + 2, top + h - 3), i % 2 ? '#a87142' : '#c99462');
   cv.rect(gx, top + h, w, 1, t.slabLo);

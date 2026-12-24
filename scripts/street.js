@@ -1,6 +1,7 @@
 // Street level: the chai stall, a rickshaw going past, and the street cat with a new quote every day.
 // Add your own to QUOTES.
 const B = require('./building');
+const D = require('./decor');
 const M = require('./scene/cat-model');
 const { BLINK_CSS } = require('./scene/stage');
 const { CELL, SIGN, PAINT, text, wrap, measure, lettering } = B;
@@ -31,6 +32,15 @@ const QUOTES = [
   ['meow.', 'Billo, resident cat'],
 ];
 
+const CHAI = [
+  '    )  (  )     ',
+  '   (  )  (      ',
+  ' ._________.   ',
+  ' |         |-. ',
+  ' |  ^ v ^  | | ',
+  ' |         |-\' ',
+  '  `._____.\'    ',
+];
 const GINGER = { 0: '#7a3a10', 1: '#b05a1a', 2: '#d67a2a', 3: '#ec9a47', 4: '#ffcf96', e: '#a5e07c', E: '#5fa843' };
 
 // The stall: striped awning, painted board, counter with a steaming kettle and glasses. x: left cell, g: ground row.
@@ -83,6 +93,10 @@ const street = (quote, author) => c => {
   const f = M.frame(M.POSES.sitFront, { pal: GINGER });
   svg += `<g transform="translate(${(catX - M.OX) * CELL} ${(g - M.TOP) * CELL}) scale(${CELL})" shape-rendering="crispEdges">${f.body}<g class="hb">${f.blink}</g></g>`;
 
+  // The menu, in ASCII on the wall. Only where there's room for it.
+  if (!phone) svg += B.ascii(CHAI, R - 15 * 9 - 30, g * CELL - 109, { bold: true, fill: t.chalk, paint: (q, x, y) => y < 2 ? t.soft : y === 4 && x > 2 && x < 10 ? t.gold : null });
+  const px = W - side - (phone ? 9 : 12); D.pot(cv, px, g, phone ? 9 : 12, phone ? 7 : 10);
+
   // Pavement and road run the full width, past our wall.
   const h = g + 30, low = B.canvas();
   low.rect(0, g, W, 7, day ? '#d9d2c2' : '#4a4d58'); low.rect(0, g, W, 1, day ? '#f1ecdf' : '#666a78');
@@ -95,7 +109,7 @@ const street = (quote, author) => c => {
   const beam = day ? '' : `<path d="M105 37l130-16v40z" fill="#fff2b0" opacity=".13"/>`;
   svg += `<g class="rick"><g transform="translate(0 ${(h - 25) * CELL})"><g class="jolt">${beam}${B.px(rk)}</g></g></g>`;
   return {
-    h, svg: B.px(low) + svg,
+    h, ground: g - 6, svg: B.px(low) + svg,
     css: `${BLINK_CSS}.steam{animation:steam 3.3s ease-out infinite}@keyframes steam{0%{opacity:0;transform:none}25%{opacity:.8}100%{opacity:0;transform:translate(5px,-30px)}}`
       + `.rick{animation:rick 17s linear infinite}@keyframes rick{0%{transform:translateX(-120px)}70%,100%{transform:translateX(${W * CELL + 20}px)}}.jolt{animation:jolt .4s steps(2,end) infinite}@keyframes jolt{50%{transform:translateY(-3px)}}`,
     freeze: `.rick{transform:translateX(${phone ? 30 : 480}px)}.steam{opacity:.4}`,
