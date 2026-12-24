@@ -12,8 +12,8 @@
 | 2026-12-24 | Letters as outlines instead of embedded fonts | Embedded fonts sometimes rendered blank in README images |
 | 2026-12-24 | Billo gets a new walk daily (was every 3 hours) | Keeps repo growth to about 0.5 MB a day with four layouts |
 | 2026-12-24 | Hunger runs three times slower (5 days from full to hungry) and restarts at 80/80 | Ali's call: she was hungry most of the time |
-| 2026-12-24 | Richer pixel art: balconies, awnings, truck art, bougainvillea, a mural | Ali's call: more artistic, same building |
-| 2026-12-24 | ASCII is typed kitties with visible characters, not line drawings or shaded pictures | Ali's call: the first version was bad, and it has to be cute |
+| 2026-12-24 | Richer pixel art: balconies, awnings, truck art, bougainvillea | Ali's call: more artistic, same building |
+| 2026-12-24 | The mural is gone. That floor is now Billo's flat, a cutaway with hand-drawn kittens; ASCII only where something is really typed | Ali's call: two ASCII murals in a row looked bad, and it has to be cute |
 | 2026-12-24 | No Urdu sign beside Billo's name | Ali's call: it looked odd |
 
 Left out on purpose: contribution sparkline and load averages (the window grid already shows the year), any server or framework.
