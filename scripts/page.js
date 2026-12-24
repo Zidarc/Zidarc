@@ -100,12 +100,12 @@ function made() {
     let y = phone ? 74 : 86;
     pieces.push({ name: 'made', title: 'Stuff I made', y0: 0, y1: y });
     PROJECTS.forEach(([id, name, what], i) => {
-      const right = i % 2, y0 = y, x = phone ? (right ? L : 112) : right ? L + 10 : 206, w = phone ? 254 : 480;
+      const right = i % 2, y0 = y, x = phone ? (right ? L : 112) : right ? L + 10 : 206, w = phone ? (right ? 228 : 254) : 480;
       c.s.from(id);
       c.say(`[${name}]`, x, y + (phone ? 24 : 32), { size: phone ? 23 : 28 });
       const end = c.say(what, x, y + (phone ? 52 : 66), { width: w });
       y = Math.round(end + (phone ? 26 : 34));
-      DRAWINGS[id](c, phone ? (right ? R - 48 : 58) : right ? 680 : 120, (y0 + y) / 2 - 2, phone ? (right ? 0.7 : 0.62) : 1);
+      DRAWINGS[id](c, phone ? (right ? 302 : 58) : right ? 680 : 120, (y0 + y) / 2 - 2, phone ? 0.62 : 1);
       pieces.push({ name: id, title: `${name}: ${what}`, y0, y1: y });
     });
     return { pieces };
