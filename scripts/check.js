@@ -13,6 +13,7 @@ if (dir) process.env.ASSETS_DIR = dir;
 const T0 = new Date('2026-06-10T10:00:00Z'); // 3 pm in Karachi
 const at = mins => new Date(T0.getTime() + mins * 60000);
 const cat = require('./cat-core');
+const { BEAT } = require('./beat');
 const fresh = (over = {}) => cat.norm({ name: 'Billo', fullness: 50, happiness: 50, updated: T0.toISOString(), ...over });
 const long = 'a-very-long-github-username-of-39-chars';
 
@@ -27,6 +28,11 @@ function clean(when) {
     assert.match(s, /<title>[^<]{3,}<\/title>/, `${f}: no alt text, ${when}`);
     for (const [, id] of s.matchAll(/(?:href="|url\()#([^")]+)/g)) assert.ok(s.includes(`id="${id}"`), `${f}: missing #${id}, ${when}`);
     if (f.includes('-still')) assert.doesNotMatch(s, /@keyframes|animation:/, `${f}: moves although it's the still copy, ${when}`);
+    // Everything that moves does so on the shared beat; one smooth animation would make browsers repaint all the time.
+    for (const [, how] of s.matchAll(/animation:([^;}"]+)/g)) {
+      assert.match(how, / step-end /, `${f}: off the beat: ${how}, ${when}`);
+      for (const [, t] of how.matchAll(/(-?[\d.]+)s\b/g)) assert.ok(Math.abs(t / BEAT - Math.round(t / BEAT)) < 0.01, `${f}: ${how} is between beats, ${when}`);
+    }
     const [, name, still = ''] = f.match(/^(.+?)(?:-day)?(?:-phone)?(-still)?\.svg$/);
     if (!f.includes('stickers')) for (const v of ['', '-day', '-phone', '-day-phone']) assert.ok(files.includes(`${name}${v}${still}.svg`), `${name}${v}${still}.svg was never drawn, but ${f} was`);
   }

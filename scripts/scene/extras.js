@@ -68,7 +68,7 @@ function streaks(id, r, n, col, dur, dx, len = 3) {
   return {
     defs: `<g id="${id}">${cv.svg()}</g>`,
     svg: scaled(`<g class="${id}"><use href="#${id}"/><use href="#${id}" y="-${VH}"/></g>`),
-    css: `.${id}{animation:${id} ${dur}s linear infinite}@keyframes ${id}{to{transform:translate(${dx}px,${VH}px)}}`,
+    css: `.${id}{--beat:1;animation:${id} ${dur}s linear infinite}@keyframes ${id}{to{transform:translate(${dx}px,${VH}px)}}`,
   };
 }
 
@@ -85,14 +85,14 @@ function weatherFx(r, kind, day) {
     fx.css = a.css + b.css;
     if (kind === 'storm') {
       fx.front += `<rect class="lt" width="${W}" height="${H}" fill="#eef2ff"/>`;
-      fx.css += '.lt{opacity:0;animation:lt 7.3s linear infinite}@keyframes lt{0%,90%,100%{opacity:0}91%{opacity:.55}92%{opacity:0}93.5%{opacity:.35}95%{opacity:0}}';
+      fx.css += '.lt{opacity:0;--beat:1;animation:lt 7.3s linear infinite}@keyframes lt{0%,90%,100%{opacity:0}91%{opacity:.55}92%{opacity:0}93.5%{opacity:.35}95%{opacity:0}}';
     }
   } else if (kind === 'snow') {
     const a = S.fall('wsA', r, 120, ['#ffffff|0.8', '#dfe8ff|0.6'], 11, -14);
     fx.front = a.svg; fx.defs = a.defs; fx.css = a.css;
   } else if (kind === 'fog') {
     fx.front = [0, 1, 2].map(i => `<rect class="fog fog${i}" x="-${W}" y="${60 + i * 46}" width="${W * 3}" height="${36 + i * 10}" fill="${day ? '#ffffff' : '#8a94b0'}" opacity="${(day ? 0.05 : 0.06) + i * (day ? 0.02 : 0.025)}"/>`).join('') + `<rect width="${W}" height="${H}" fill="${day ? '#eef2f6' : '#6a7290'}" opacity="${day ? 0.03 : 0.04}"/>`;
-    fx.css = '.fog{animation:fog 40s ease-in-out infinite alternate}.fog1{animation-duration:55s}.fog2{animation-duration:33s}@keyframes fog{to{transform:translateX(220px)}}';
+    fx.css = '.fog{animation:fog 40s ease-in-out infinite alternate}.fog1{animation:fog 55s ease-in-out infinite alternate}.fog2{animation:fog 33s ease-in-out infinite alternate}@keyframes fog{to{transform:translateX(220px)}}';
   } else if (kind === 'cloudy') {
     fx.back = dim(day ? 0.25 : 0.2);
   }
@@ -183,7 +183,7 @@ const SKY_LIFE = {
     lines: ['make a wish!', 'i wish for tuna'],
   }),
   birds: r => ({
-    svg: `<g transform="translate(0 ${S.ri(r, 8, 18)})"><g class="bd">${[[0, 0], [6, 3], [12, 6], [6, -4], [12, -7], [19, -10]].map(([x, y], i) => `<g transform="translate(${-x} ${y})"><path class="bdA" style="animation-delay:-${(i * 0.13).toFixed(2)}s" d="M0 0h1v1h-1zM1 1h1v1h-1zM2 0h1v1h-1z" fill="#ffb3c6"/><path class="bdB" style="animation-delay:-${(i * 0.13).toFixed(2)}s" d="M0 1h3v1h-3z" fill="#ffb3c6"/></g>`).join('')}</g></g>`,
+    svg: `<g transform="translate(0 ${S.ri(r, 8, 18)})"><g class="bd">${[[[0, 0], [12, 6], [12, -7]], [[6, 3], [6, -4], [19, -10]]].map((flock, i) => ['M0 0h1v1h-1zM1 1h1v1h-1zM2 0h1v1h-1z', 'M0 1h3v1h-3z'].map((wings, k) => `<g class="bd${'AB'[k]}" style="animation-delay:-${i * 0.28}s">${flock.map(([x, y]) => `<path transform="translate(${-x} ${y})" d="${wings}" fill="#ffb3c6"/>`).join('')}</g>`).join('')).join('')}</g></g>`,
     css: `.bd{animation:bd 48s linear -${S.ri(r, 4, 30)}s infinite}@keyframes bd{from{transform:translate(-8px,6px)}to{transform:translate(${VW + 30}px,-6px)}}.bdA{animation:bw .7s steps(1,end) infinite}.bdB{animation:bw .7s steps(1,end) infinite reverse}@keyframes bw{0%{opacity:1}50%{opacity:0}}`,
     lines: ['birds…', '*chatters at birds*'],
   }),
@@ -221,7 +221,7 @@ function specialFx(r, kind) {
     const gy = GY * CELL - 3;
     fx.front = `<g class="lz"><circle r="12" fill="#ff2a2a" opacity=".18"/><circle r="6" fill="#ff2a2a" opacity=".35"/><rect x="-3" y="-3" width="6" height="6" fill="#ff4040"/><rect x="-1.5" y="-1.5" width="3" height="3" fill="#ffe0e0"/></g>`;
     const pts = [[470, gy], [560, gy - 10], [520, gy], [700, gy - 4], [610, gy], [780, gy - 8], [480, gy]];
-    fx.css = `.lz{animation:lz 6.5s ease-in-out infinite}@keyframes lz{${pts.map(([x, y], i) => `${Math.round(i / (pts.length - 1) * 100)}%{transform:translate(${x}px,${y}px)}`).join('')}}`;
+    fx.css = `.lz{--beat:1;animation:lz 6.5s ease-in-out infinite}@keyframes lz{${pts.map(([x, y], i) => `${Math.round(i / (pts.length - 1) * 100)}%{transform:translate(${x}px,${y}px)}`).join('')}}`;
   }
   return fx;
 }

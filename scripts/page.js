@@ -50,7 +50,7 @@ function top() {
   stretch(11, c => {
     const { s, ink, phone, L } = c;
     // The name writes itself when the page opens, and the heart beats.
-    c.move('nm', 0, phone ? 100 : 180, '.nm{animation:nm 2.2s cubic-bezier(.35,.1,.45,1) .2s backwards}@keyframes nm{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}', q => q.write('Ali Hussain', L - 4, phone ? 78 : 152, phone ? 45 : 74, ink.hot, { line: phone ? 6.4 : 9.5, s: 8, m: 1 }));
+    c.move('nm', 0, phone ? 100 : 180, '.nm{--beat:1;animation:nm 2.2s cubic-bezier(.35,.1,.45,1) .2s backwards}@keyframes nm{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}', q => q.write('Ali Hussain', L - 4, phone ? 78 : 152, phone ? 45 : 74, ink.hot, { line: phone ? 6.4 : 9.5, s: 8, m: 1 }));
     const [hx, hy] = phone ? [352, 34] : [598, 88];
     c.move('hb', 0, hy + 40, '.hb{animation:hb 1.5s ease-in-out infinite}@keyframes hb{0%,45%,100%{transform:none}15%{transform:scale(1.22)}30%{transform:scale(1.02)}38%{transform:scale(1.14)}}', q => q.doodle('heart', hx, hy, phone ? 0.15 : 0.2, ink.hot, { line: phone ? 3.4 : 4 }), { at: [hx, hy] });
     const y = c.say(ABOUT, L, phone ? 122 : 208, { size: phone ? 21 : 25, width: phone ? 340 : 530, fill: ink.text });
@@ -72,14 +72,14 @@ const DRAWINGS = {
     s.draw([[0, 1], [1, 2], [2, 3], [3, 0], [0, 2]].map(([a, b]) => S([g[a], g[b]], ink.dim, 3)));
     g.forEach(([a, b], i) => { const col = i === 1 ? ink.gold : ink.hot; s.draw([...scribble(oval(a, b, 9, 9), 3.4, 0.7, col, 4, 1), S(oval(a, b, 9.5, 9.5), col, 3)]); });
     const at = i => `transform:translate(${round(g[i][0] - g[0][0])}px,${round(g[i][1] - g[0][1])}px)`;
-    c.move('rn', Math.floor(y - 60 * k), Math.ceil(y + 60 * k), `.rn{animation:rn 6s ease-in-out infinite}@keyframes rn{0%,6%{${at(0)}}22%,28%{${at(1)}}44%,50%{${at(2)}}66%,72%{${at(3)}}92%,100%{${at(0)}}}`, (q, dy) => q.draw([...scribble(oval(g[0][0], g[0][1] + dy, 6, 6), 2.6, 0.4, ink.text, 4, 0), S(oval(g[0][0], g[0][1] + dy, 6.5, 6.5), ink.text, 2.6)]));
+    c.move('rn', Math.floor(y - 60 * k), Math.ceil(y + 60 * k), `.rn{--beat:1;animation:rn 6s ease-in-out infinite}@keyframes rn{0%,6%{${at(0)}}22%,28%{${at(1)}}44%,50%{${at(2)}}66%,72%{${at(3)}}92%,100%{${at(0)}}}`, (q, dy) => q.draw([...scribble(oval(g[0][0], g[0][1] + dy, 6, 6), 2.6, 0.4, ink.text, 4, 0), S(oval(g[0][0], g[0][1] + dy, 6.5, 6.5), ink.text, 2.6)]));
   },
   // A crayon draws a line.
   portfolio: (c, x, y, k) => {
     const { ink } = c, put = (dy, l) => l.map(([a, b]) => [x + a * k, y + b * k + dy]), y0 = Math.floor(y - 66 * k), y1 = Math.ceil(y + 66 * k), path = [[-60, 26], [-38, 43], [-14, 29], [6, 45], [22, 34]];
-    c.move('ln', y0, y1, '.ln{animation:ln 7s linear infinite}@keyframes ln{0%{clip-path:inset(-9px 100% -9px 0);opacity:1}40%,80%{clip-path:inset(-9px 0 -9px 0);opacity:1}90%,99%{clip-path:inset(-9px 0 -9px 0);opacity:0}100%{clip-path:inset(-9px 100% -9px 0);opacity:0}}', (q, dy) => q.line(put(dy, path), ink.gold, 5));
+    c.move('ln', y0, y1, '.ln{--beat:1;animation:ln 7s linear infinite}@keyframes ln{0%{clip-path:inset(-9px 100% -9px 0);opacity:1}40%,80%{clip-path:inset(-9px 0 -9px 0);opacity:1}90%,99%{clip-path:inset(-9px 0 -9px 0);opacity:0}100%{clip-path:inset(-9px 100% -9px 0);opacity:0}}', (q, dy) => q.line(put(dy, path), ink.gold, 5));
     const along = path.map(([a, b], i) => `${i * 10}%{transform:translate(${round((a + 60) * k)}px,${round((b - 26) * k)}px)}`).join('');
-    c.move('cr', y0, y1, `.cr{animation:cr 7s linear infinite}@keyframes cr{${along}78%{transform:translate(${round(82 * k)}px,${round(8 * k)}px)}96%,100%{transform:none}}`, (q, dy) => {
+    c.move('cr', y0, y1, `.cr{--beat:1;animation:cr 7s linear infinite}@keyframes cr{${along}78%{transform:translate(${round(82 * k)}px,${round(8 * k)}px)}96%,100%{transform:none}}`, (q, dy) => {
       const body = put(dy, [[-42, 2], [34, -52], [48, -32], [-28, 22]]);
       q.draw([...scribble(body, 5, 0.2, ink.hot, 5.5, 1), S([...body, body[0]], ink.pale, 3), S(put(dy, [[-42, 2], [-60, 25], [-28, 22]]), ink.pale, 3), S(put(dy, [[-18, -14], [-5, 5]]), ink.pale, 2.6)]);
     });
@@ -87,7 +87,7 @@ const DRAWINGS = {
   // The phone buzzes, and the warning goes out.
   ishara: (c, x, y, k) => {
     const { ink } = c, put = (dy, l) => l.map(([a, b]) => [x + a * k, y + b * k + dy]), y0 = Math.floor(y - 60 * k), y1 = Math.ceil(y + 60 * k);
-    c.move('ph', y0, y1, '.ph{animation:ph 3.2s linear infinite}@keyframes ph{0%,20%,100%{transform:none}3%,9%,15%{transform:rotate(-2.5deg)}6%,12%,18%{transform:rotate(2.5deg)}}', (q, dy) => { const ph = put(dy, [[-22, -40], [22, -44], [27, 38], [-18, 42]]); q.draw([...scribble(ph, 5, -0.5, ink.shade, 5, 3), S([...ph, ph[0]], ink.pink, 4), S(put(dy, [[-6, 30], [12, 28]]), ink.pink, 3)]); }, { at: [x, y] });
+    c.move('ph', y0, y1, '.ph{--beat:1;animation:ph 3.2s linear infinite}@keyframes ph{0%,20%,100%{transform:none}3%,9%,15%{transform:rotate(-2.5deg)}6%,12%,18%{transform:rotate(2.5deg)}}', (q, dy) => { const ph = put(dy, [[-22, -40], [22, -44], [27, 38], [-18, 42]]); q.draw([...scribble(ph, 5, -0.5, ink.shade, 5, 3), S([...ph, ph[0]], ink.pink, 4), S(put(dy, [[-6, 30], [12, 28]]), ink.pink, 3)]); }, { at: [x, y] });
     const wave = (id, from, lines) => c.move(id, y0, y1, `.${id}{animation:${id} 3.2s ease-in-out infinite}@keyframes ${id}{0%,${from}%{opacity:.12}${from + 10}%,${from + 34}%{opacity:1}${from + 60}%,100%{opacity:.12}}`, (q, dy) => q.draw(lines.map(w => S(curve(put(dy, w)), ink.gold, 3.4))));
     wave('wa', 2, [[[38, -24], [46, -4], [40, 18]], [[-35, -20], [-42, 0], [-34, 20]]]); wave('wb', 16, [[[52, -34], [63, -4], [54, 28]]]);
   },

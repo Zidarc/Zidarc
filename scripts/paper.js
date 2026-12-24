@@ -3,7 +3,9 @@
 // The crayon itself (scripts/crayon) comes from Ali's portfolio, github.com/Zidarc/Portfolio.
 const fs = require('fs');
 const path = require('path');
-const zlib = require('zlib');
+const { png, palette } = require('./png');
+const pixels = require('./pixels');
+const { beat } = require('./beat');
 const { createRng } = require('./crayon/random');
 const { finishPlan, handDrawn } = require('./crayon/strokes');
 const { planDoodle } = require('./crayon/doodles');
@@ -116,17 +118,9 @@ function sheet(w, h, seed = 40, dpr = DPR) {
 }
 
 // ---------- pictures ----------
-const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
-const chunk = (type, data) => {
-  const body = Buffer.concat([Buffer.from(type), data]), out = Buffer.alloc(body.length + 8);
-  let crc = ~0;
-  for (const b of body) crc = CRC[(crc ^ b) & 255] ^ (crc >>> 8);
-  out.writeUInt32BE(data.length, 0); body.copy(out, 4); out.writeUInt32BE(~crc >>> 0, body.length + 4);
-  return out;
-};
 // A palette PNG: crayon needs few colours, so this is about a quarter of the size of a full-colour one.
 // Takes w x h pixels of the sheet from x, y. solid: they're all this colour; exact: a colour to keep as it is.
-function png({ buf, w: across }, x, y, w, h, { exact, solid } = {}) {
+function picture({ buf, w: across }, x, y, w, h, { exact, solid } = {}) {
   const seen = new Map(), key = new Uint32Array(w * h);
   for (let i = 0; i < key.length; i++) {
     const p = ((y + Math.floor(i / w)) * across + x + (i % w)) * 4, r = buf[p], g = buf[p + 1], b = buf[p + 2], a = Math.round(buf[p + 3] / 36.43) * 36.43;
@@ -134,15 +128,8 @@ function png({ buf, w: across }, x, y, w, h, { exact, solid } = {}) {
     key[i] = v; seen.set(v, (seen.get(v) || 0) + 1);
   }
   const only = solid || exact, parts = v => v & 4096 ? [...only, v >>> 24] : [((v >> 8) & 15) * 17, ((v >> 4) & 15) * 17, (v & 15) * 17, v >>> 24];
-  const palette = [...seen].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 256).map(e => e[0]), index = new Map(palette.map((v, i) => [v, i]));
-  for (const v of seen.keys()) if (!index.has(v)) {
-    const p = parts(v), far = q => q.reduce((s, c, i) => s + (c - p[i]) ** 2, 0);
-    index.set(v, palette.reduce((best, u, i) => far(parts(u)) < far(parts(palette[best])) ? i : best, 0));
-  }
-  const rows = Buffer.alloc((w + 1) * h);
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) rows[j * (w + 1) + 1 + i] = index.get(key[j * w + i]);
-  const head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head.set([8, 3, 0, 0, 0], 8);
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('PLTE', Buffer.from(palette.flatMap(v => parts(v).slice(0, 3)))), chunk('tRNS', Buffer.from(palette.map(v => parts(v)[3]))), chunk('IDAT', zlib.deflateSync(rows, { level: 7 })), chunk('IEND', Buffer.alloc(0))]);
+  const { colours, index } = palette(seen, parts);
+  return png(w, h, colours, i => index.get(key[i]));
 }
 // The drawn part of a sheet between y0 and y1 (and x0 and x1) as an <image>, trimmed to what's on it.
 function snip(s, x0, y0, x1, y1, { attrs = '', ...colours } = {}) {
@@ -150,7 +137,7 @@ function snip(s, x0, y0, x1, y1, { attrs = '', ...colours } = {}) {
   let l = c, r = a, t = d, u = b;
   for (let y = b; y < d; y++) for (let x = a; x < c; x++) if (s.buf[(y * s.w + x) * 4 + 3] > 18) { if (x < l) l = x; if (x >= r) r = x + 1; if (y < t) t = y; u = y + 1; }
   if (r <= l) return '';
-  const w = r - l, h = u - t, file = png(s, l, t, w, h, colours);
+  const w = r - l, h = u - t, file = picture(s, l, t, w, h, colours);
   return `<image${attrs} x="${l / s.dpr}" y="${t / s.dpr}" width="${w / s.dpr}" height="${h / s.dpr}" href="data:image/png;base64,${file.toString('base64')}"/>`;
 }
 
@@ -183,17 +170,33 @@ Object.assign(HAND.glyphs, {
 });
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const plain = s => String(s).replace(/[[\]*]/g, '');
-const measure = (s, size) => [...plain(s)].reduce((w, ch) => w + (ch === ' ' ? HAND.space : HAND.glyphs[ch]?.[0] ?? 600), 0) * size / HAND.upm;
+// How wide a text is; measure leaves out the marks that say() understands.
+const width = (s, size) => [...String(s)].reduce((w, ch) => w + (ch === ' ' ? HAND.space : HAND.glyphs[ch]?.[0] ?? 600), 0) * size / HAND.upm;
+const measure = (s, size) => width(plain(s), size);
 const clip = (s, max, size) => { if (measure(s, size) <= max) return s; let out = [...s]; while (out.length && measure(`${out.join('')}…`, size) > max) out.pop(); return `${out.join('')}…`; };
-const letters = svg => [...new Set(svg.match(/#h\d+/g))].sort().map(id => `<path id="${id.slice(1)}" d="${HAND.glyphs[String.fromCodePoint(id.slice(2))][1]}"/>`).join('');
+// The same outline with every point counted from the one before it: fewer digits, and only the starts of its curves have
+// to shift to move the letter along the line.
+function compact(d) {
+  let x = 0, y = 0;
+  return d.replace(/([A-Za-z])([^A-Za-z]*)/g, (all, c, nums) => {
+    const v = (nums.match(/-?[\d.]+/g) || []).map(Number), from = [x, y];
+    if (!/[MLQC]/.test(c)) { if (c === 'a') { x += v.at(-2); y += v.at(-1); } return all; }
+    [x, y] = v.slice(-2);
+    return c === 'M' ? all : c.toLowerCase() + v.map((n, i) => +(n - from[i % 2]).toFixed(1)).join(' ').replace(/ -/g, '-');
+  });
+}
+const short = {};
+// A line of text is one shape, not one per letter: browsers repaint that several times faster.
 function run(s, x, y, size, fill) {
-  let at = 0, out = '';
+  let at = 0, d = '', odd = '';
   for (const ch of s) {
-    if (HAND.glyphs[ch]) out += `<use href="#h${ch.codePointAt(0)}"${at ? ` x="${at}"` : ''}/>`;
-    else if (ch !== ' ') out += `<text x="${at}" font-size="${HAND.upm * 0.8}" font-family="system-ui,sans-serif">${esc(ch)}</text>`; // a letter the font lacks
-    at += ch === ' ' ? HAND.space : HAND.glyphs[ch]?.[0] ?? 600;
+    const glyph = HAND.glyphs[ch];
+    if (glyph) d += (short[ch] ||= compact(glyph[1])).replace(/M(-?\d+)/g, (_, px) => `M${Math.round(+px + at)}`);
+    else if (ch !== ' ') odd += `<text x="${at}" font-size="${HAND.upm * 0.8}" font-family="system-ui,sans-serif">${esc(ch)}</text>`; // a letter the font lacks
+    at += ch === ' ' ? HAND.space : glyph?.[0] ?? 600;
   }
-  return `<g transform="translate(${+x.toFixed(1)} ${+y.toFixed(1)}) scale(${+(size / HAND.upm).toFixed(5)})" fill="${fill}">${out}</g>`;
+  const how = `transform="translate(${+x.toFixed(1)} ${+y.toFixed(1)}) scale(${+(size / HAND.upm).toFixed(5)})" fill="${fill}"`, shape = d && `<path ${how} d="${d}"/>`;
+  return odd ? `${shape}<g ${how}>${odd}</g>` : shape;
 }
 
 // Plain lines drawn by a slightly shaky hand, for things that move.
@@ -210,6 +213,8 @@ function wobbler(seed) {
 }
 
 // ---------- from sheet to README ----------
+// Makes a finished picture cheap to show; it looks the same.
+const light = svg => beat(pixels(svg));
 const file = (name, day, phone, still) => `${name}${day ? '-day' : ''}${phone ? '-phone' : ''}${still ? '-still' : ''}.svg`;
 // Torn or straight paper edge between y0 and y1. It starts and ends at the same inset, so pieces line up.
 function paperPath(W, x0, y0, x1, y1, torn, seed) {
@@ -273,14 +278,14 @@ function stretch(seed, draw, write = (f, s) => fs.writeFileSync(path.join(ASSETS
         const bits = extra.map(a => ({ over: a.over, ...(calm ? a.calm : a.live) })), at = over => bits.filter(b => b.over === over).map(b => b.svg).join('');
         const css = bits.map(b => b.css).join('');
         const style = calm ? css.replace(/@keyframes [\w-]+\{(?:[^{}]*\{[^{}]*\})*\}/g, '').replace(/animation(?:-[a-z]+)?:[^;}]*;?/g, '') : css;
-        return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${x0} ${y0} ${w} ${h}">
+        return light(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${x0} ${y0} ${w} ${h}">
 <title>${esc(title)}</title>
-${style ? `<style>${style}</style>\n` : ''}<defs>${bits.map(b => b.defs).join('')}${letters(text + at(false) + at(true))}</defs>
+${style ? `<style>${style}</style>\n` : ''}<defs>${bits.map(b => b.defs).join('')}</defs>
 <path fill="${ink.paper}" d="${paperPath(W, x0, y0, x1, y1, torn, seed + y0)}"/>
 ${at(false)}${drawn}
 ${text}${at(true)}
 </svg>
-`;
+`);
       };
       done.push([name, day, phone, svg]);
     }
@@ -288,4 +293,4 @@ ${text}${at(true)}
   for (const [name, day, phone, svg] of done) { write(file(name, day, phone, false), svg(false)); if (moving.has(name)) write(file(name, day, phone, true), svg(true)); }
 }
 
-module.exports = { ROOT, ASSETS, DARK, LIGHT, curve, oval, scribble, sheet, rub, snip, esc, measure, clip, run, letters, wobbler, file, stretch };
+module.exports = { ROOT, ASSETS, DARK, LIGHT, curve, oval, scribble, sheet, rub, snip, esc, width, measure, clip, run, wobbler, file, stretch };

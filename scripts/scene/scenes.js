@@ -58,20 +58,18 @@ const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
 // The day version (for light-mode viewers) is a blue day without stars, from the same random draws.
 function sky(r, day = false) {
   const cv = canvas(), H = [14, 14, 16, 18, 18], BANDS = day ? DAY_SKY : SKY;
-  let defs = '', y = 0;
-  const late = [];
+  let y = 0, late = '';
   BANDS.forEach((c, i) => {
     cv.rect(0, y, VW, H[i], c);
     if (i) {
       // Ordered dithering over 10 rows, half in each band.
-      let dots = '';
-      for (let j = 0; j < 10; j++) for (let k = 0; k < 4; k++) if (BAYER[j & 3][k] < ((j + 1) / 11) * 16) dots += `M${k} ${j}h1v1h-1z`;
-      defs += `<pattern id="dz${i}" y="${y - 5}" width="4" height="10" patternUnits="userSpaceOnUse"><rect width="4" height="10" fill="${BANDS[i - 1]}"/><path fill="${c}" d="${dots}"/></pattern>`;
-      late.push([y - 5, `url(#dz${i})`]);
+      const cv = canvas();
+      cv.rect(0, y - 5, VW, 10, BANDS[i - 1]);
+      for (let j = 0; j < 10; j++) for (let x = 0; x < VW; x++) if (BAYER[j & 3][x & 3] < ((j + 1) / 11) * 16) cv.px(x, y - 5 + j, c);
+      late += cv.svg();
     }
     y += H[i];
   });
-  for (const [dy, fill] of late) cv.rect(0, dy, VW, 10, fill);
   const stars = canvas(), tw = canvas();
   for (let i = 0; i < 80; i++) stars.px(ri(r, 0, VW - 1), ri(r, 0, 44), `#ffffff|${(0.2 + r() * 0.6).toFixed(2)}`);
   for (let i = 0; i < 12; i++) tw.px(ri(r, 0, VW - 1), ri(r, 0, 30), '#fff6e0');
@@ -84,11 +82,11 @@ function sky(r, day = false) {
       cl.px(((xx % VW) + VW) % VW, yy, day ? (yy >= cy - 1 ? '#dfe8f2|0.95' : '#ffffff|0.95') : yy >= cy - 1 ? '#1f1a34|0.9' : '#2f2b4c|0.9');
     }
   }
-  defs += `<g id="clouds">${cl.svg()}</g>`;
+  const defs = `<g id="clouds">${cl.svg()}</g>`;
   const css = '.tw{animation:tw 3.3s ease-in-out infinite}@keyframes tw{50%{opacity:.1}}'
-    + `.clouds{animation:clouds 300s linear infinite}@keyframes clouds{to{transform:translateX(-${VW * 3}px)}}`;
-  const svg = `<g transform="scale(3)">${cv.svg()}${day ? '' : stars.svg() + `<g class="tw">${tw.svg()}</g>`}</g>
-<g class="clouds"><g transform="scale(3)"><use href="#clouds"/><use href="#clouds" x="${VW}"/></g></g>`;
+    + `.clouds{animation:clouds 300s linear infinite}@keyframes clouds{to{transform:translateX(-${VW}px)}}`;
+  const svg = `<g transform="scale(3)">${cv.svg()}${late}${day ? '' : stars.svg() + `<g class="tw">${tw.svg()}</g>`}</g>
+<g transform="scale(3)"><g class="clouds"><use href="#clouds"/><use href="#clouds" x="${VW}"/></g></g>`;
   return { defs, svg, css };
 }
 

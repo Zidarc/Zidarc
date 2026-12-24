@@ -103,7 +103,7 @@ module.exports = info => {
     const side = 7, view = phone ? [221, W - 14] : [4, W - 14], mx = phone ? 176 : 226, fx = stageFx(info, c.day);
     const stage = still => renderStage({ x: side - view[0], y: sy, view, seed: Math.floor(now / DAY) * 1000 + visits(st), mood: info.mood, day: c.day, still, home: home(info), moon: { x: mx, svg: moon(c, now, mx) }, ink, ...fx });
     const calm = stage(true);
-    c.put(sy, low, stage(false), { ...calm, css: `${calm.css}${calm.freeze}` });
+    c.put(sy, low, stage(false), calm);
     c.put(sy, low, { svg: `<g transform="translate(${side - 1} ${sy - 1})">${rub(W - 12, 242, ink.paper)}</g>` });
 
     const cut = low + 4, y = c.say(words, L, cut + (phone ? 24 : 28), { width: R - L, fill: ink.text }), by = Math.round(c.say(HOW, L, y + (phone ? 30 : 34), { width: R - L, fill: ink.faint, size: phone ? 17 : 20 }) + (phone ? 18 : 22));

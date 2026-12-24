@@ -6,15 +6,19 @@ const M = require('./cat-model');
 const S = require('./scenes');
 const X = require('./extras');
 const P = require('../paper');
+const { BEAT } = require('../beat');
 
 const PLACES = { ...S.SCENES, ...require('./places') };
 const LEDGES = ['rooftop', 'balcony', 'seaside', 'bazaar', 'train', 'desk']; // she can hang her tail over these
 
 const CELL = 3;
-const WALK_T = 1.1; // seconds per stride cycle (an unhurried stroll)
+// Everything starts and stops on the beat (see beat.js): the camera moves on every beat, she changes pose on every second one.
+const TICK = BEAT * 2;
+const onTick = d => Math.round(d / TICK) * TICK;
+const WALK_T = TICK * 8; // seconds per stride cycle (an unhurried stroll)
 const SPEED = M.STRIDE / (M.DUTY * WALK_T); // cells per second, so planted paws don't slide
-const STEP = 0.12; // seconds per in-between frame
-const FADE = 3.2; // scene crossfade, eased, always while she's walking
+const STEP = TICK; // seconds per in-between frame
+const FADE = onTick(3.2); // scene crossfade, eased, always while she's walking
 const PER_WALK = 6; // scenes visited per loop
 
 // Things she says. Picked by what she's doing, where she is and how she feels.
@@ -67,13 +71,13 @@ function choreograph(r, mood, names, extra = []) {
     if (at < quietUntil || !pool.length) return;
     let text = pool[Math.floor(r() * pool.length)];
     if (pool.length > 1 && text === says[says.length - 1]?.text) text = pool[(pool.indexOf(text) + 1) % pool.length];
-    says.push({ text, t: at, d, pose });
+    says.push({ text, t: onTick(at), d: onTick(d), pose });
     quietUntil = at + d + 1;
   };
   const show = (el, d) => { (vis[el] ||= []).push([t, t + d]); };
   const hold = (el, d, tailEl) => { show(el, d); if (tailEl) show(tailEl, d); t += d; };
   const seq = els => els.forEach(el => hold(el, STEP));
-  const rand = (a, b) => a + r() * (b - a);
+  const rand = (a, b) => onTick(a + r() * (b - a));
   const W = WEIGHTS[mood] || WEIGHTS.normal;
   const pickAction = () => {
     let k = r() * Object.values(W).reduce((a, b) => a + b, 0);
@@ -103,14 +107,14 @@ function choreograph(r, mood, names, extra = []) {
       const end = t + d;
       let front = r() < 0.5;
       while (t < end - 0.01) {
-        const dd = Math.min(end - t, rand(2.5, 5));
+        const dd = onTick(Math.min(end - t, rand(2.5, 5)));
         if (dd > 2.2 && r() < 0.85) say(chatter(), t + 0.4, Math.min(2.8, dd - 0.6), 'sit');
         hold(front ? 'sitFront' : 'sit', dd, sitTail); front = !front;
       }
     };
     const actions = {
       sit: () => sitIdle(rand(6, 11)),
-      yawn: () => { sitIdle(rand(2.5, 4)); quietUntil = 0; say(LINES.yawn, t, 1.4, 'sit'); hold('yawn', 1.4, sitTail); sitIdle(rand(3, 5)); },
+      yawn: () => { sitIdle(rand(2.5, 4)); quietUntil = 0; say(LINES.yawn, t, 1.4, 'sit'); hold('yawn', onTick(1.4), sitTail); sitIdle(rand(3, 5)); },
       lie: () => {
         sitIdle(rand(2, 3.5));
         const down = ledge ? ['sl1', 'sl2', 'sl3'] : ['sf1', 'sf2', 'sf3'];
@@ -119,7 +123,7 @@ function choreograph(r, mood, names, extra = []) {
         let k = 0;
         while (t < end - 0.01) {
           const el = ledge ? (k % 2 ? 'ledgeFront' : 'ledge') : (k % 2 ? 'loafSnooze' : 'loaf');
-          const dd = Math.min(end - t, rand(3, 6));
+          const dd = onTick(Math.min(end - t, rand(3, 6)));
           if (dd > 2.2 && r() < 0.7) say(el === 'loafSnooze' ? LINES.snooze : LINES.lie, t + 0.5, Math.min(2.6, dd - 0.7), ledge ? 'ledge' : 'loaf');
           hold(el, dd, ledge ? 'tailL' : 'tailF');
           k++;
@@ -143,7 +147,7 @@ function choreograph(r, mood, names, extra = []) {
 }
 
 // ---------- keyframes ----------
-const pct = (t, L) => `${+(Math.min(Math.max(t, 0), L) / L * 100).toFixed(3)}%`;
+const pct = (t, L) => `${+(Math.min(Math.max(t, 0), L) / L * 100).toFixed(4)}%`;
 function visKeyframes(name, wins, L) {
   wins = wins.slice().sort((a, b) => a[0] - b[0]);
   const merged = [];
@@ -157,16 +161,19 @@ function visKeyframes(name, wins, L) {
     if (a > 1e-6) kf.push(`${pct(a, L)}{visibility:visible}`);
     if (b < L - 1e-6) kf.push(`${pct(b, L)}{visibility:hidden}`);
   }
-  return `@keyframes ${name}{${kf.join('')}}.${name}{animation:${name} ${L.toFixed(2)}s steps(1,end) infinite}`;
+  return `@keyframes ${name}{${kf.join('')}}.${name}{animation:${name} ${L.toFixed(2)}s step-end infinite}`;
 }
 // Smoothstep from a to b over FADE seconds starting at t, as keyframe points.
 const ease = (t, a, b) => [0, 0.2, 0.4, 0.6, 0.8, 1].map(u => [t + u * FADE, a + (b - a) * u * u * (3 - 2 * u)]);
 // Opacity that also hides the element while fully transparent, so the browser skips painting it.
 const fade = v => `opacity:${+v.toFixed(3)};visibility:${v > 0 ? 'visible' : 'hidden'}`;
-// A linear keyframe track from [time, value] points (two points at the same time make a jump).
+// A keyframe track from [time, value] points: it moves from one to the next a beat at a time. Two points on the same beat
+// make a jump.
 function track(name, pts, L, fmt) {
-  const kf = pts.map(([t, v]) => `${pct(t, L)}{${fmt(v)}}`);
-  return `@keyframes ${name}{${kf.join('')}}.${name}{animation:${name} ${L.toFixed(2)}s linear infinite}`;
+  const on = [];
+  for (const [t, v] of pts) { const beat = Math.round(t / BEAT), jump = on.at(-1)?.[0] === beat && on.pop(); on.push([beat, fmt(v), !!jump]); }
+  const kf = on.map(([beat, v], i) => i && on[i - 1][1] === v && (!on[i + 1] || on[i + 1][1] === v) ? '' : `${pct(beat * BEAT, L)}{${v}${on[i + 1] && on[i + 1][1] !== v && !on[i + 1][2] ? `;animation-timing-function:steps(${on[i + 1][0] - beat})` : ''}}`);
+  return `@keyframes ${name}{${kf.join('')}}.${name}{animation:${name} ${L.toFixed(2)}s step-end infinite}`;
 }
 
 // Camera position (cells travelled) of one scene over the loop. Scene 0 starts FADE seconds before the loop wraps.
@@ -214,19 +221,25 @@ function buildFrames(hat) {
 }
 
 const BLINK_CSS = '.hb{opacity:0;animation:hb 4.7s steps(1,end) infinite}@keyframes hb{0%{opacity:0}91%{opacity:1}94%{opacity:0}}';
-// Cycles child frames on their own short loop (walk cycle, tail sway and flicks).
-function cycle(cls, frames, period, weights) {
-  const total = weights ? weights.reduce((a, b) => a + b, 0) : frames.length;
-  let acc = 0, css = '';
-  const body = frames.map((f, i) => {
-    const w = weights ? weights[i] : 1;
-    const a = acc / total * 100, b = (acc + w) / total * 100; acc += w;
-    const kf = `${cls}${i}`;
-    css += `@keyframes ${kf}{0%{opacity:${a === 0 ? 1 : 0}}${a > 0 ? `${+a.toFixed(3)}%{opacity:1}` : ''}${b < 100 ? `${+b.toFixed(3)}%{opacity:0}` : ''}}.${kf}{animation:${kf} ${period}s steps(1,end) infinite}`;
-    return `<g class="${kf}">${f.body}</g>`;
-  }).join('');
-  // freeze: with animations off, only the first frame stays.
-  return { body, css, freeze: `${frames.slice(1).map((_, i) => `.${cls}${i + 1}`).join(',')}{opacity:0}` };
+// A film strip: pictures stacked far enough apart that only one is on stage, and one animation that moves the strip.
+// (Showing and hiding each picture on its own would be dozens of animations for the browser to keep up with.)
+const APART = 400; // px; the stage is 240 high
+const strip = (cls, list, apart) => `<g class="${cls}">${list.map((f, i) => (i ? `<g transform="translate(0 ${i * apart})">${f}</g>` : f)).join('')}</g>`;
+const roll = (cls, stops, dur, apart) => `@keyframes ${cls}{${stops.map(([p, i]) => `${p}{transform:translateY(${-i * apart}px)}`).join('')}}.${cls}{animation:${cls} ${dur.toFixed(2)}s step-end infinite}`;
+// Frames on a short loop of their own: the walk cycle, tail sways and flicks. ticks: how long each one stays.
+function cycle(cls, frames, ticks) {
+  const total = ticks.reduce((a, b) => a + b, 0), apart = APART / CELL;
+  let at = 0;
+  const stops = frames.map((_, i) => { const stop = [`${+(at / total * 100).toFixed(3)}%`, i]; at += ticks[i]; return stop; });
+  return { body: strip(cls, frames.map(f => f.body), apart), css: roll(cls, stops, total * TICK, apart) };
+}
+// Pictures shown at set times in the walk: list has [picture, [[from, to], ...]]. In between, the stage is empty.
+function film(cls, list, L, apart) {
+  const turns = list.flatMap(([, times], i) => times.map(([a, b]) => [a, b, i])).sort((a, b) => a[0] - b[0]), stops = [];
+  let end = 0;
+  for (const [a, b, i] of turns) { if (a - end > 1e-6) stops.push([pct(end, L), list.length]); if (b - a > 1e-6) stops.push([pct(a, L), i]); end = Math.max(end, b); }
+  if (L - end > 1e-6) stops.push([pct(end, L), list.length]);
+  return { body: strip(cls, list.map(l => l[0]), apart), css: roll(cls, stops, L, apart) };
 }
 
 // x, y: where the scene's own origin lands in the card; view: the [start, width] in px that is visible of it.
@@ -277,23 +290,14 @@ function renderStage({ x: VX, y: VY, view, seed, mood, day = false, still = fals
   });
 
   const F = buildFrames(hat);
-  const parts = [];
-  const vis = (name, inner) => { css += visKeyframes(`v${name}`, plan.vis[name] || [], L); parts.push(`<g class="v${name}">${inner}</g>`); };
-  const walk = cycle('wc', F.walk, WALK_T);
-  const pendW = [1, 1, 1, 1, 1, 1, 1, 1];
-  const tails = {
-    tailG: cycle('tg', F.tailG, 5.2, [16, 1, 2, 1]),
-    tailH: cycle('th', F.tailH, 3.6, pendW),
-    tailL: cycle('tl', F.tailL, 4.4, pendW),
-    tailF: cycle('tf', F.tailF, 4.6, [14, 1, 2, 1]),
-  };
-  css += walk.css + Object.values(tails).map(c => c.css).join('');
-  if (!still) vis('walk', walk.body);
-  const withBlink = f => f.body + (f.blink ? `<g class="hb">${f.blink}</g>` : '');
-  for (const k of ['sit', 'sitFront', 'yawn', 'ledge', 'ledgeFront', 'loaf', 'loafSnooze',
-    'ss1', 'ss2', 'ss3', 'sh1', 'sh2', 'sh3', 'sl1', 'sl2', 'sl3', 'sf1', 'sf2', 'sf3'])
-    if (plan.vis[k]) vis(k, withBlink(F[k]));
-  for (const [k, c] of Object.entries(tails)) if (plan.vis[k]) vis(k, c.body);
+  const parts = [], play = ({ body, css: more }) => { css += more; return body; };
+  const vis = (name, inner) => { css += visKeyframes(`v${name}`, plan.vis[name], L); parts.push(`<g class="v${name}">${inner}</g>`); };
+  if (!still) vis('walk', play(cycle('wc', F.walk, F.walk.map(() => 1))));
+  const poses = ['sit', 'sitFront', 'yawn', 'ledge', 'ledgeFront', 'loaf', 'loafSnooze', 'ss1', 'ss2', 'ss3', 'sh1', 'sh2', 'sh3', 'sl1', 'sl2', 'sl3', 'sf1', 'sf2', 'sf3'].filter(k => plan.vis[k]);
+  // She blinks, except in the in-between poses: those are gone before you'd see it.
+  parts.push(play(film('ps', poses.map(k => [F[k].body + (F[k].blink && !/\d/.test(k) ? `<g class="hb">${F[k].blink}</g>` : ''), plan.vis[k]]), L, APART / CELL)));
+  const sway = F.tailH.map(() => 3), lazy = F.tailL.map(() => 4);
+  for (const [k, cls, ticks] of [['tailG', 'tg', [32, 2, 4, 2]], ['tailH', 'th', sway], ['tailL', 'tl', lazy], ['tailF', 'tf', [28, 2, 4, 2]]]) if (plan.vis[k]) vis(k, play(cycle(cls, F[k], ticks)));
   css += BLINK_CSS;
 
   const catX = 300, sy = S.GY * CELL - M.TOP * CELL;
@@ -311,16 +315,15 @@ function renderStage({ x: VX, y: VY, view, seed, mood, day = false, still = fals
     css += '.zz{opacity:0;animation:zz 3.6s ease-out infinite}@keyframes zz{0%{opacity:0;transform:none}20%{opacity:.9}100%{opacity:0;transform:translate(14px,-22px)}}';
   }
   // Speech bubbles pop up over her head, one line at a time. They're drawn by hand, like the page.
-  plan.says.forEach((s, k) => {
+  const bubbles = plan.says.map((s, k) => {
     const [hx, hy] = HEADS[s.pose], size = 21;
-    const words = P.clip(s.text, vw - 70, size), tw = P.measure(words, size), bw = tw + 28;
+    const words = P.clip(s.text, vw - 70, size), tw = P.width(words, size), bw = tw + 28;
     const cx = catX + (M.OX + hx) * CELL, by = sy + (M.TOP - hy - 10) * CELL - 45, bx = Math.max(v0 + 24, Math.min(v0 + vw - bw - 24, cx - bw / 2 + 12));
-    const end = Math.min(s.t + s.d, L - 0.01), q = P.wobbler(seed + k * 7);
-    css += track(`say${k}`, [[0, 0], [s.t, 0], [s.t + 0.15, 1], [end - 0.2, 1], [end, 0], [L, 0]], L, fade);
+    const q = P.wobbler(seed + k * 7);
     const shape = q.bubble(bx, by, bw, 35, cx);
-    extra += `<g class="say${k} say"><g class="bob"><path d="${shape}" fill="${ink.bubble}" stroke="${ink.hot}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><path d="${q.bubble(bx, by, bw, 35, cx)}" fill="none" stroke="${ink.hot}" stroke-width="1.3" stroke-opacity=".6"/>${P.run(words, bx + 14, by + 24, size, ink.said)}</g></g>`;
+    return [`<path d="${shape}" fill="${ink.bubble}" stroke="${ink.hot}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><path d="${q.bubble(bx, by, bw, 35, cx)}" fill="none" stroke="${ink.hot}" stroke-width="1.3" stroke-opacity=".6"/>${P.run(words, bx + 14, by + 24, size, ink.said)}`, [[s.t, Math.min(s.t + s.d, L)]]];
   });
-  css += '.bob{animation:bob 2.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-3px)}}';
+  if (bubbles.length) extra += play(film('say', bubbles, L, APART));
 
   defs += `<clipPath id="stage"><rect x="${v0}" width="${vw}" height="${H}"/></clipPath>`;
   const svg = `<g transform="translate(${VX} ${VY})"${day ? ' class="dayst"' : ''}><g shape-rendering="crispEdges" clip-path="url(#stage)">
@@ -334,7 +337,7 @@ ${scenesSvg.map(s => s.front).join('\n')}
 ${fx.map(f => f.front || '').join('')}
 <g shape-rendering="auto">${extra}</g>
 </g></g>`;
-  return { svg, css, defs, names, freeze: Object.values(tails).map(c => c.freeze).join('') };
+  return { svg, css, defs, names };
 }
 
-module.exports = { renderStage, buildFrames, cycle, BLINK_CSS, PLACES };
+module.exports = { renderStage, PLACES };

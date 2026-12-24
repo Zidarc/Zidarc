@@ -8,7 +8,8 @@ const W = (len, f) => VW + Math.ceil(len * f) + 4;
 const wall = (col, y = 0, h = VH) => `<path fill="${col}" d="M0 ${y}h${VW}v${h}h-${VW}z"/>`;
 
 const STEAM = '.st{opacity:0;animation:st 3.6s ease-out infinite}@keyframes st{0%{opacity:0;transform:none}25%{opacity:.7}100%{opacity:0;transform:translate(2px,-9px)}}';
-const steam = (x, y) => [0, 1.2, 2.4].map(d => `<rect class="st" x="${x + (d > 1 && d < 2 ? 1 : 0)}" y="${y}" width="1" height="2" fill="#e8dfe6" style="animation-delay:-${d}s"/>`).join('');
+// Puffs over every cup in spots ([x, y] each), in three waves.
+const steam = spots => [0, 1.2, 2.4].map((d, i) => `<g class="st" style="animation-delay:-${d}s">${spots.map(([x, y]) => `<rect x="${x + i % 2}" y="${y}" width="1" height="2" fill="#e8dfe6"/>`).join('')}</g>`).join('');
 const GLOW = '.gw{animation:gw 2.9s ease-in-out infinite}@keyframes gw{50%{opacity:.6}}';
 // Something that crosses the view on its own, whether or not she's walking. dir: 1 goes right.
 const cross = (id, svg, from, to, dur, delay = 0) => [`<g class="${id}">${svg}</g>`, `.${id}{animation:${id} ${dur}s linear -${delay}s infinite}@keyframes ${id}{from{transform:translateX(${from}px)}to{transform:translateX(${to}px)}}`];
@@ -26,7 +27,7 @@ function bazaar(r, len) {
     for (let k = 0; k < 3; k++) { far.rect(x + 4 + k * 6, 44, 3, 6, '#ffcf73|0.7'); far.px(x + 5 + k * 6, 43, '#ffcf73|0.7'); }
   }
   const mid = canvas(), glow = canvas(), mw = W(len, 0.45);
-  let puffs = '';
+  let puffs = [];
   mid.rect(0, 52, mw, VH - 52, '#1d1420');
   const CLOTH = [['#d8344c', '#f4dcd0'], ['#e0a02e', '#7a2a1c'], ['#1f8a78', '#f4dcd0'], ['#c2437c', '#ffd34d']];
   for (let x = -6, n = ri(r, 0, 3); x < mw; n++) {
@@ -41,7 +42,7 @@ function bazaar(r, len) {
     if (n % 3 === 0) { // the chai stall
       const p = x + 6; mid.rect(p, 39, 7, 5, '#8c8fa3'); mid.rect(p, 39, 7, 1, '#c3c6d6'); mid.rect(p + 7, 40, 2, 1, '#8c8fa3'); mid.rect(p + 2, 37, 3, 2, '#6d7086');
       for (let k = 0; k < 3; k++) { mid.rect(p + 11 + k * 3, 41, 2, 3, '#d99a5c'); mid.px(p + 11 + k * 3, 41, '#f0c391'); }
-      puffs += steam(p + 3, 34);
+      puffs.push([p + 3, 34]);
     } else if (n % 3 === 1) for (let k = 0; k < w - 8; k += 6) { const c = pick(r, ['#ff8a2a', '#e23c4c', '#ffd34d', '#7dbb4a']); for (const [dx, dy] of [[0, 0], [2, 0], [1, -2], [3, -1]]) mid.rect(x + 4 + k + dx, 42 + dy, 2, 2, mix(c, '#000000', dx * 0.06)); }
     else for (let k = 4; k < w - 5; k += 5) { const c = pick(r, ['#c2437c', '#e0a02e', '#2f8fa8', '#7a4fb0', '#f4dcd0']); mid.rect(x + k, 35, 4, 7, c); mid.rect(x + k, 35, 4, 1, mix(c, '#ffffff', 0.3)); mid.px(x + k + 1, 38, mix(c, '#000000', 0.3)); }
     x += w + ri(r, 1, 3);
@@ -55,7 +56,7 @@ function bazaar(r, len) {
   cv.rect(0, GY, w, 1, '#6a4a4a'); cv.rect(0, GY + 1, w, 2, '#4a3238'); cv.rect(0, GY + 3, w, 1, '#1a1014'); cv.rect(0, GY + 4, w, VH, '#38242c');
   for (let y = GY + 4; y < VH; y += 4) for (let x = (y / 4) % 2 ? 0 : 4; x < w; x += 8) { cv.rect(x, y, 7, 3, pick(r, ['#432a32', '#3d262e', '#4a2f36'])); }
   for (let x = ri(r, 30, 90); x < w; x += ri(r, 120, 180)) { cv.rect(x, GY + 6, 16, 11, '#7a1f35'); cv.rect(x + 1, GY + 7, 14, 9, '#e7c9a0'); cv.disc(x + 8, GY + 11, 3, '#d8344c'); cv.rect(x + 3, GY + 15, 10, 1, '#7a1f35'); } // posters
-  return { css: STEAM + GLOW, layers: [[0.05, town], [0.08, far.svg()], [0.45, mid.svg() + `<g class="gw">${glow.svg()}</g>` + puffs], [0.7, near.svg()], [1, cv.svg()]], fg: [] };
+  return { css: STEAM + GLOW, layers: [[0.05, town], [0.08, far.svg()], [0.45, mid.svg() + `<g class="gw">${glow.svg()}</g>` + steam(puffs)], [0.7, near.svg()], [1, cv.svg()]], fg: [] };
 }
 
 // ---------- on the roof of a night train ----------
@@ -67,7 +68,7 @@ function train(r, len) {
   const poles = canvas();
   for (const x of [20, 160]) { poles.rect(x, 22, 1, 40, '#07060c'); poles.rect(x - 4, 25, 9, 1, '#07060c'); poles.rect(x - 3, 28, 7, 1, '#07060c'); }
   for (let x = 0; x < VW; x++) { const q = ((x - 20 + 140) % 140) / 140; poles.px(x, 25 + Math.round(6 * 4 * q * (1 - q)), '#07060c|0.8'); }
-  const loop = (id, cv, dur) => [`<g class="${id}">${cv.svg()}<g transform="translate(${VW} 0)">${cv.svg()}</g></g>`, `.${id}{animation:${id} ${dur}s linear infinite}@keyframes ${id}{to{transform:translateX(-${VW}px)}}`];
+  const loop = (id, cv, dur) => [`<g class="${id}">${cv.svg()}<g transform="translate(${VW} 0)">${cv.svg()}</g></g>`, `.${id}{--beat:1;animation:${id} ${dur}s linear infinite}@keyframes ${id}{to{transform:translateX(-${VW}px)}}`];
   const [fields, c1] = loop('trF', tile, 26), [wires, c2] = loop('trP', poles, 7);
   const w = W(len, 1), cv = canvas(), lit = canvas();
   cv.rect(0, GY, w, 1, '#7a4a58'); cv.rect(0, GY + 1, w, 2, '#5a2c3c'); cv.rect(0, GY + 3, w, 1, '#1c0c14'); cv.rect(0, GY + 4, w, 14, '#8a1f3c'); cv.rect(0, GY + 4, w, 1, '#b0365a'); cv.rect(0, GY + 15, w, 1, '#ffcc8a'); cv.rect(0, GY + 18, w, 2, '#2a121c'); cv.rect(0, GY + 20, w, 4, '#0c060a');
@@ -174,7 +175,7 @@ function desk(r, len) {
   }
   // On the desk: screens full of code, and the usual clutter.
   const cv = canvas(), lit = canvas(), nw = W(len, 0.75);
-  let code = '', puffs = '', css = STEAM + GLOW + '.cd{animation:cd 14s steps(24,end) infinite}@keyframes cd{to{transform:translateY(-24px)}}.cu{animation:cu 1.1s steps(1,end) infinite}@keyframes cu{50%{opacity:0}}', defs = '';
+  let code = '', puffs = [], css = STEAM + GLOW + '.cd{animation:cd 14s steps(24,end) infinite}@keyframes cd{to{transform:translateY(-24px)}}.cu{animation:cu 1.1s steps(1,end) infinite}@keyframes cu{50%{opacity:0}}', defs = '';
   for (let x = ri(r, 14, 40), k = 0; x < nw; k++) {
     lit.disc(x + 22, 34, 19, '#ff6f91|0.07');
     cv.rect(x, 20, 45, 28, '#120810'); cv.rect(x, 20, 45, 1, '#3a2434'); cv.rect(x + 1, 21, 43, 25, '#2c1c3a'); cv.rect(x + 19, 48, 7, 6, '#120810'); cv.rect(x + 13, 54, 19, 2, '#1d0f1a');
@@ -185,7 +186,7 @@ function desk(r, len) {
     code += `<g clip-path="url(#scr${k})"><g transform="translate(${x + 5} 22)"><g class="cd">${text.svg()}</g></g></g><rect class="cu" x="${x + 30}" y="42" width="2" height="2" fill="#ffcc33"/>`;
     // keyboard, a mug, a duck to explain bugs to
     cv.rect(x + 3, 53, 32, 3, '#3a2434'); for (let q = 0; q < 30; q += 2) cv.rect(x + 4 + q, 53, 1, 1, q % 7 === 0 ? '#ff6f91' : '#8a6a7c');
-    const m = x + 52; cv.rect(m, 49, 6, 7, '#ff2266'); cv.rect(m, 49, 6, 1, '#ff8fab'); cv.rect(m + 6, 51, 2, 3, '#ff2266'); cv.px(m + 6, 52, '#2a1626'); puffs += steam(m + 2, 45);
+    const m = x + 52; cv.rect(m, 49, 6, 7, '#ff2266'); cv.rect(m, 49, 6, 1, '#ff8fab'); cv.rect(m + 6, 51, 2, 3, '#ff2266'); cv.px(m + 6, 52, '#2a1626'); puffs.push([m + 2, 45]);
     const d = x + 64; cv.rect(d, 52, 7, 4, '#ffcc33'); cv.rect(d + 4, 48, 4, 4, '#ffcc33'); cv.px(d + 6, 49, '#1b0a16'); cv.rect(d + 8, 50, 2, 1, '#ff8a2a'); cv.px(d - 1, 51, '#ffcc33');
     if (r() < 0.7) { const l = x + 80; cv.rect(l, 54, 8, 2, '#5c2a40'); cv.rect(l + 4, 36, 1, 18, '#7a3a56'); cv.rect(l - 4, 32, 11, 1, '#c74a70'); cv.rect(l - 5, 33, 13, 4, '#c74a70'); lit.rect(l - 4, 37, 11, 1, '#fff0cc'); for (let y = 38; y < 56; y++) lit.rect(l - 4 - (y - 38) * 0.5, y, 11 + (y - 38), 1, '#ffd27a|0.12'); }
     x += ri(r, 98, 120);
@@ -195,7 +196,7 @@ function desk(r, len) {
   for (let i = 0; i < w * 0.7; i++) top.rect(ri(r, 0, w), ri(r, GY + 6, VH - 1), ri(r, 3, 12), 1, pick(r, ['#522b2a', '#673a36']));
   for (let x = ri(r, 10, 40); x < w; x += 74) { top.rect(x, GY + 8, 52, 13, '#4a2626'); top.rect(x + 1, GY + 9, 50, 11, '#643834'); top.rect(x + 22, GY + 13, 8, 2, '#e0a02e'); }
   for (let x = ri(r, 40, 80); x < w; x += ri(r, 90, 140)) { const c = pick(r, ['#ffe08a', '#ffb3c6', '#ff8fab']); top.rect(x, GY + 1, 7, 7, c); top.rect(x + 1, GY + 3, 5, 1, mix(c, '#5a1a30', 0.5)); top.rect(x + 1, GY + 5, 3, 1, mix(c, '#5a1a30', 0.5)); } // sticky notes
-  return { css, defs, layers: [[0.3, room.svg()], [0.75, cv.svg() + `<g class="gw">${lit.svg()}</g>` + code + puffs], [1, top.svg()]], fg: [] };
+  return { css, defs, layers: [[0.3, room.svg()], [0.75, cv.svg() + `<g class="gw">${lit.svg()}</g>` + code + steam(puffs)], [1, top.svg()]], fg: [] };
 }
 
 // ---------- the Thar desert, also known as the big litter box ----------
