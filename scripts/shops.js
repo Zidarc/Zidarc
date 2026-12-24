@@ -1,6 +1,7 @@
 // The shops: one floor per featured project, each with a painted board and something going on in its window.
 // Edit PROJECTS here. Matches the pinned repos on github.com/Zidarc.
 const B = require('./building');
+const D = require('./decor');
 const M = require('./scene/cat-model');
 const { CELL, SIGN, PAINT, para, measure, lettering } = B;
 
@@ -90,7 +91,7 @@ function shop(p, i) {
     const gx = Math.round(L / CELL), aw = phone ? 102 : 74, ah = 36;
     // On desktop the window swaps sides from one shop to the next.
     const right = !phone && i % 2 === 1, ax = right ? Math.round(R / CELL) - aw : gx;
-    const boardH = 17, by = 8, ay = phone ? by + boardH + 3 : 10;
+    const boardH = 17, by = 9, ay = phone ? by + boardH + 7 : 15;
     const tx = phone || right ? L : L + (aw + 12) * CELL, tw = phone ? R - L : R - L - (aw + 14) * CELL;
     const nameW = measure(p.name, 'sign', SIGN.m);
     const bx = Math.round(tx / CELL), bw = phone ? aw : Math.round(nameW / CELL) + 14;
@@ -98,6 +99,8 @@ function shop(p, i) {
     // Display window: frame, glass, sill and a striped awning.
     cv.rect(ax - 2, ay - 2, aw + 4, ah + 4, '#3b2418'); cv.rect(ax - 2, ay - 2, aw + 4, 1, '#6b4630');
     p.art(cv, ax, ay, aw, ah, c.r);
+    D.dither(cv, ax, ay, aw, 5, '#1a0f14', (_, j) => 0.6 - j * 0.6);
+    D.awning(cv, ax - 4, ay - 6, aw + 8, paint);
     cv.rect(ax - 3, ay + ah + 2, aw + 6, 2, t.slabHi); cv.rect(ax - 3, ay + ah + 4, aw + 6, 1, t.slabLo);
     let cat = '';
     if (p.art === billoWindow) {
@@ -116,23 +119,32 @@ function shop(p, i) {
   };
 }
 
-// A wide painted fascia that names the floors below it.
-function fascia(title, paint) {
+// A painted fascia that names the floors below it, done up like a truck: teeth round the rim and big flowers.
+// The neighbours' windows are either side of it, or underneath on a phone.
+function fascia(title, paint, homes) {
   return c => {
-    const { cv, phone, L, R } = c, x = Math.round(L / CELL), w = phone ? 102 : Math.round((R - L) / CELL), size = phone ? SIGN.m : SIGN.l, h = phone ? 19 : 25;
-    B.board(cv, x, 9, w, h, PAINT[paint]);
+    const { cv, phone, L, R } = c, gx = Math.round(L / CELL), size = phone ? SIGN.m : SIGN.l, p = PAINT[paint];
+    const w = phone ? 102 : 166, x = phone ? gx : gx + 37, y = phone ? 11 : 14, h = phone ? 23 : 30, tw = measure(title, 'sign', size) / CELL;
+    B.board(cv, x, y, w, h, p);
+    const cols = paint === 'red' ? ['#ffc857', '#2fa07a', '#ff9db5'] : ['#a92c2c', '#12666a', '#63294f'];
+    D.teeth(cv, x + 3, y + 1, w - 6, false, cols); D.teeth(cv, x + 3, y + h - 4, w - 6, true, cols);
+    const mid = y + (h >> 1) - 1, room = (w - tw) / 2, flowers = paint === 'red' ? ['#ff9db5', '#fff3d6', '#c43d6a'] : ['#c9372f', '#fff3d6', '#7a1f1f'];
+    if (room > 34) { D.peacock(cv, x + room - 23, mid - 8); D.peacock(cv, x + w - room + 3, mid - 8, true); }
+    if (room > 18) for (const fx of [x + 11, x + w - 12]) D.flower(cv, fx, mid, flowers, room > 24);
     // Bulbs along the rim, taking turns.
     const a = B.canvas(), b = B.canvas();
-    for (let k = 4, i = 0; k < w - 3; k += 6, i++) for (const y of [10, 7 + h]) (i % 2 ? a : b).rect(x + k, y, 1, 1, '#fff2c4');
+    for (let k = 4, i = 0; k < w - 3; k += 6, i++) for (const by of [y - 1, y + h]) (i % 2 ? a : b).rect(x + k, by, 1, 1, c.day ? '#fff8dc' : '#fff2c4');
+    if (phone) { D.flatWindow(cv, c, gx + 5, y + h + 5, homes[0]); D.ac(cv, c, gx + 42, y + h + 16); D.flatWindow(cv, c, gx + 69, y + h + 5, homes[1]); }
+    else { D.flatWindow(cv, c, gx + 4, 11, homes[0]); D.flatWindow(cv, c, gx + 210, 11, homes[1]); }
     return {
-      h: h + 14, svg: `<g class="ba">${B.px(a)}</g><g class="bb">${B.px(b)}</g>${lettering(title, (x + w / 2) * CELL, phone ? 66 : 80, size, PAINT[paint], 'middle')}`,
+      h: phone ? y + h + 47 : 55, svg: `<g class="ba">${B.px(a)}</g><g class="bb">${B.px(b)}</g>${lettering(title, (x + w / 2) * CELL, (mid + (phone ? 5 : 7)) * CELL, size, p, 'middle')}`,
       css: '.ba,.bb{animation:bulb 2.4s steps(1,end) infinite}.bb{animation-delay:-1.2s}@keyframes bulb{50%{opacity:.25}}',
     };
   };
 }
 
 module.exports = () => {
-  B.floor('sign-projects', 'Projects: things I built', fascia('Things I built', 'red'));
+  B.floor('sign-projects', 'Projects: things I built', fascia('Things I built', 'red', ['wash', 'cat']));
   PROJECTS.forEach((p, i) => B.floor(`shop-${p.id}`, `${p.name}. ${p.desc} Built with ${p.tech}. In the shop window: ${p.sees}.`, shop(p, i)));
 };
 module.exports.fascia = fascia;

@@ -35,7 +35,7 @@ const win = w => c => {
 };
 
 module.exports = () => {
-  B.floor('sign-wins', 'Hackathon wins: what my teams took home', fascia('Won with my teams', 'gold'));
+  B.floor('sign-wins', 'Hackathon wins: what my teams took home', fascia('Won with my teams', 'gold', ['plants', 'wash']));
   for (const w of WINS) B.floor(`win-${w.id}`, `${w.place}, ${w.event}, ${w.when}. ${w.project}: ${w.note}`, win(w));
 };
 if (require.main === module) module.exports();
