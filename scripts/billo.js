@@ -9,12 +9,6 @@ const { CELL, SIGN, PAINT, text, para, measure, clip, lettering } = B;
 const OWNER = 'Ali';
 // She gets a new walk every day and on every visit. Not more often: each new walk adds about 160 KB to the repo's history.
 const DAY = 86400000;
-const NAME_URDU = [ // بلو
-  '............#.......', '............#.......', '............#.......', '............#.......', '............#.......', '...........##.......', '...........##.......',
-  '...........##.......', '...........##.......', '...........##.......', '...........##.......', '...........##.......', '...........##.....#.', '...........###...##.',
-  '.....##....########.', '....####..########..', '...#####..########..', '...########.#####...', '...########.####....', '..########..........', '...######...........',
-  '....####.........##.', '......##........####', '......##........####', '....###..........##.', '...###..............', '.####...............', '##..................',
-];
 const FEELS = { happy: 'is happy', normal: 'is chilling', hungry: 'is hungry', bored: 'is bored', sleepy: 'is asleep' };
 const DID = { feed: 'fed', play: 'played with', pet: 'petted', catnip: 'gave catnip to', laser: 'chased a laser with' };
 const day = d => new Date(new Date(d).getTime() + 5 * 3600000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -49,15 +43,12 @@ function story(info) {
 
 const billo = info => c => {
   const { cv, phone, t, L, R } = c, { st } = info, gx = Math.round(L / CELL), w = phone ? 102 : 240;
-  // Neon name, how she feels, and the Urdu sign.
-  const size = phone ? SIGN.l : SIGN.xl, base = phone ? 71 : 86, neon = { fg: c.day ? '#c2264f' : '#ff7d9c', lo: c.day ? '#f0a3b6' : '#7d2340' };
+  // Neon name and how she feels.
+  const size = phone ? SIGN.l : SIGN.xl, base = phone ? 64 : 78, neon = { fg: c.day ? '#c2264f' : '#ff7d9c', lo: c.day ? '#f0a3b6' : '#7d2340' };
   let svg = lettering(st.name, L, base, size, neon) + text(FEELS[info.mood], L + measure(`${st.name} `, 'sign', size), base, { font: 'sign', size: phone ? SIGN.m : SIGN.l, fill: t.text });
-  const ux = gx + w - 27, uy = 8;
-  B.board(cv, ux, uy, 27, 33, PAINT.plum);
-  NAME_URDU.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === '#') cv.px(ux + 3 + x, uy + 2 + y, PAINT.plum.edge); }));
 
   // Her walk, on a hoarding fixed to the wall.
-  const sy = 45, view = phone ? [247, w * CELL] : [48, w * CELL], fx = stageFx(info, c.day, ...view);
+  const sy = phone ? 28 : 34, view = phone ? [247, w * CELL] : [48, w * CELL], fx = stageFx(info, c.day, ...view);
   cv.rect(gx - 2, sy - 2, w + 4, 84, '#2a1a16'); cv.rect(gx - 2, sy - 2, w + 4, 1, '#6b4630'); cv.rect(gx - 2, sy + 82, w + 4, 1, t.slabLo);
   const stage = renderStage({ x: L - view[0], y: sy * CELL, view, seed: Math.floor(info.now / DAY) * 1000 + visits(st), mood: info.mood, day: c.day, still: c.still, ...fx });
   svg += stage.svg;
