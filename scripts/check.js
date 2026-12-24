@@ -63,6 +63,10 @@ renderActivity([{ date: '2026-01-02', did: 'Opened issue #12345 in', what: `${lo
 for (const f of ['./roof', './shops', './wins', './mural']) require(f)();
 for (let d = 0; d < 23; d++) require('./street')(new Date(Date.UTC(2026, 0, 1 + d)));
 clean('static floors and every quote');
+for (const f of fs.readdirSync(dir)) {
+  const [, name, still] = f.match(/^(.+?)(?:-day)?(?:-phone)?(-still)?\.svg$/) || [];
+  if (name) for (const v of ['', '-day', '-phone', '-day-phone']) assert.ok(fs.existsSync(path.join(dir, `${name}${v}${still || ''}.svg`)), `${name}${v}${still || ''}.svg was never drawn, but ${f} was`);
+}
 
 fs.rmSync(dir, { recursive: true });
 console.log('all good: rules, floors, stickers');

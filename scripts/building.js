@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { rng, ri, pick } = require('./scene/scenes');
 const D = require('./decor');
-const { ascii, shape, glyph } = require('./ascii');
+const { ascii, glyph, kitty, KITTY_CSS } = require('./ascii');
 
 const ROOT = path.join(__dirname, '..');
 const ASSETS = process.env.ASSETS_DIR || path.join(ROOT, 'assets');
@@ -183,6 +183,7 @@ const px = (cv, attrs = '') => `<g transform="scale(${CELL})" shape-rendering="c
 // Floors that move get a -still copy as well, for people who ask for less motion (browsers don't tell an SVG image
 // about that setting, so the README picks the file); `freeze` is the CSS that makes the frozen moment a good one.
 function floor(name, title, draw, write = (f, s) => fs.writeFileSync(path.join(ASSETS, f), s)) {
+  let moves = false;
   for (const still of [false, true]) for (const day of [false, true]) for (const phone of [false, true]) {
     const W = phone ? 120 : 280, M = phone ? 3 : 8;
     let seed = 7;
@@ -190,7 +191,9 @@ function floor(name, title, draw, write = (f, s) => fs.writeFileSync(path.join(A
     // L and R are the px edges that content keeps to.
     const c = { day, phone, still, W, M, L: (M + (phone ? 4 : 10)) * CELL, R: (W - M - (phone ? 8 : 14)) * CELL, t: day ? DAY : NIGHT, r: rng(seed), cv: canvas() };
     const out = draw(c);
-    if (still && !`${out.css}${out.svg}`.includes('animation')) return;
+    // If any layout moves, all of them get a still copy, so the README can count on finding it.
+    moves ||= `${out.css}${out.svg}`.includes('animation');
+    if (still && !moves) return;
     const h = Math.ceil(out.h), back = canvas();
     if (!out.open) { neighbours(back, c, h); wall(back, c, h); }
     if (!out.open && !out.flush) slab(back, c);
@@ -216,5 +219,5 @@ ${out.svg || ''}
 
 module.exports = {
   ROOT, ASSETS, CELL, NIGHT, DAY, PAINT, SIGN, INK, ICONS, esc, measure, text, wrap, clip, para, letterDefs,
-  neighbours, wall, slab, board, lettering, ascii, shape, icon, iconW, px, file, floor, canvas, rng, ri, pick,
+  neighbours, wall, slab, board, lettering, ascii, kitty, KITTY_CSS, icon, iconW, px, file, floor, canvas, rng, ri, pick,
 };
