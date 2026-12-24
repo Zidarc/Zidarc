@@ -1,6 +1,8 @@
-// Night-time pixel backdrops for Billo's walk: a shared sky, then scenes she walks through one after another
-// (rooftop, balcony railing, meadow, lake, cherry blossoms, snow, seaside wall). Each scene is split into parallax layers.
+// Pixel backdrops for Billo's walk: a shared sky, then the first seven places she walks through (rooftop, balcony
+// railing, meadow, lake, cherry blossoms, snow, seaside wall); places.js has the rest. Each is split into parallax layers.
 // Everything is drawn in 3px cells. The surface she walks on is always row GY so she never jumps between scenes.
+const { DARK, LIGHT } = require('../paper');
+
 const VW = 280, VH = 80, GY = 56;
 
 function rng(seed) {
@@ -19,8 +21,9 @@ const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 const toHex = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 const mix = (a, b, t) => { const B = hex(b); return toHex(hex(a).map((v, i) => v + (B[i] - v) * t)); };
 
-const SKY = ['#04050c', '#070a17', '#0b1022', '#10172e', '#161f3b'];
-const DAY_SKY = ['#4f98dc', '#62a6e4', '#78b5ea', '#90c4ef', '#aad3f2'];
+// The top of the sky is the colour of the paper the page is drawn on, so the scene has no top edge at all.
+const SKY = [DARK.paper, '#130618', '#120c26', '#121530', '#161f3b'];
+const DAY_SKY = [LIGHT.paper, '#eef1f3', '#d8e8f3', '#c0dcf2', '#aad3f2'];
 const HORIZON = SKY[4];
 const LIGHTS = ['#ffcf73', '#ffe3a1', '#f2b257', '#fff0cc'];
 
@@ -51,8 +54,8 @@ function canvas() {
 }
 
 const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
-// Night sky shared by every scene: dithered bands, stars, a moon and slow clouds.
-// The day version (for light-mode viewers) swaps in blue bands, a sun and white clouds but uses the same random draws.
+// Sky shared by every scene: dithered bands, stars and slow clouds. The sun and the moon are in crayon (see billo.js).
+// The day version (for light-mode viewers) is a blue day without stars, from the same random draws.
 function sky(r, day = false) {
   const cv = canvas(), H = [14, 14, 16, 18, 18], BANDS = day ? DAY_SKY : SKY;
   let defs = '', y = 0;
@@ -72,20 +75,13 @@ function sky(r, day = false) {
   const stars = canvas(), tw = canvas();
   for (let i = 0; i < 80; i++) stars.px(ri(r, 0, VW - 1), ri(r, 0, 44), `#ffffff|${(0.2 + r() * 0.6).toFixed(2)}`);
   for (let i = 0; i < 12; i++) tw.px(ri(r, 0, VW - 1), ri(r, 0, 30), '#fff6e0');
-  if (day) {
-    cv.disc(226, 13, 11, '#fff6c8|0.18'); cv.disc(226, 13, 8, '#fff6c8|0.25');
-    cv.disc(226, 13, 5, '#ffe680'); cv.disc(226, 13, 3, '#fff6c8');
-  } else {
-    cv.disc(226, 13, 9, '#dfe8ff|0.07'); cv.disc(226, 13, 6, '#dfe8ff|0.08');
-    cv.disc(226, 13, 4, '#eef2fa'); cv.px(225, 12, '#d5dbe8'); cv.px(227, 14, '#d5dbe8'); cv.px(224, 14, '#dde3ef');
-  }
   const cl = canvas();
   for (let i = 0; i < 4; i++) {
     const cx = ri(r, 0, VW - 1), cy = ri(r, 8, 28), w = ri(r, 16, 30);
     const puffs = Array.from({ length: Math.ceil(w / 6) }, (_, k) => [cx - w / 2 + k * 6 + 3, cy - ri(r, 0, 2), ri(r, 3, 4)]);
     for (let yy = cy - 7; yy <= cy + 1; yy++) for (let xx = cx - w / 2 - 5; xx < cx + w / 2 + 5; xx++) {
       if (!puffs.some(([px, py, pr]) => (xx - px) ** 2 + ((yy - py) * 1.4) ** 2 <= pr * pr)) continue;
-      cl.px(((xx % VW) + VW) % VW, yy, day ? (yy >= cy - 1 ? '#d8e6f4|0.95' : '#ffffff|0.95') : yy >= cy - 1 ? '#1a2034|0.9' : '#2a3150|0.9');
+      cl.px(((xx % VW) + VW) % VW, yy, day ? (yy >= cy - 1 ? '#dfe8f2|0.95' : '#ffffff|0.95') : yy >= cy - 1 ? '#1f1a34|0.9' : '#2f2b4c|0.9');
     }
   }
   defs += `<g id="clouds">${cl.svg()}</g>`;
@@ -221,15 +217,23 @@ function fall(id, r, n, cols, dur, dx) {
   };
 }
 
-// The moon's reflection on water, right under the moon.
-function glitter(r, y0, y1) {
+// The moon's reflection on water, right under the moon (mx).
+function glitter(r, y0, y1, mx) {
   const a = canvas(), b = canvas();
   for (let y = y0; y < y1; y++) {
     const cv = y % 2 ? a : b, w = 2 + Math.round((y - y0) * 0.5) + ri(r, 0, 2);
-    cv.rect(Math.round(226 - w / 2) + ri(r, -1, 1), y, w, 1, '#dfe8ff|0.45');
+    cv.rect(Math.round(mx - w / 2) + ri(r, -1, 1), y, w, 1, '#dfe8ff|0.45');
   }
   return `<g class="gl1">${a.svg()}</g><g class="gl2">${b.svg()}</g>`;
 }
+
+// A butterfly that keeps her company (fixed to the viewport, a little ahead of her).
+function butterfly(r, a, b) {
+  const wing = (x, c, d) => `<rect x="${x}" y="0" width="2" height="2" fill="${c}"/><rect x="${x + (x ? 0 : 1)}" y="2" width="1" height="1" fill="${d}"/>`;
+  return `<g transform="scale(3) translate(${ri(r, 146, 160)} ${ri(r, 36, 44)})"><g class="bf"><rect x="2" y="0" width="1" height="3" fill="#2a0a18"/><g class="bfA">${wing(0, a, b)}${wing(3, a, b)}</g><g class="bfB"><rect x="1" y="0" width="1" height="2" fill="${a}"/><rect x="3" y="0" width="1" height="2" fill="${a}"/></g></g></g>`;
+}
+const FLUTTER_CSS = '.bf{animation:bf 13s ease-in-out infinite}@keyframes bf{0%,100%{transform:none}15%{transform:translate(9px,-6px)}30%{transform:translate(20px,2px)}45%{transform:translate(12px,8px)}60%{transform:translate(-4px,1px)}80%{transform:translate(-9px,-8px)}}'
+  + '.bfA{animation:fl .5s steps(1,end) infinite}.bfB{opacity:0;animation:fl .5s steps(1,end) -.25s infinite}@keyframes fl{0%{opacity:1}50%{opacity:0}}';
 
 function grassTop(cv, r, w, cols, tip) {
   for (let x = 0; x < w; x++) if (r() < 0.75) {
@@ -249,7 +253,7 @@ function pine(cv, x, base, th, col, snow) {
 }
 
 // ---------- more scenes ----------
-function lake(r, len) {
+function lake(r, len, mx) {
   const far = ridge(W(len, 0.04), 36, { r, minH: 8, maxH: 20, col: '#121a30' });
   const trees = ridge(W(len, 0.12), 39, { r, minH: 1, maxH: 4, col: '#0a1222', scale: 0.6, trees: 40, treeCol: '#070e1c' });
   const ww = W(len, 0.5), water = canvas(), s1 = canvas(), s2 = canvas();
@@ -274,7 +278,7 @@ function lake(r, len) {
   }
   return {
     kind: 'ground', css: GL_CSS + FF_CSS,
-    layers: [[0.04, far], [0.12, trees], [0.5, water.svg() + `<g class="gl1">${s1.svg()}</g><g class="gl2">${s2.svg()}</g>`], [null, glitter(r, 40, GY)], [1, cv.svg()]],
+    layers: [[0.04, far], [0.12, trees], [0.5, water.svg() + `<g class="gl1">${s1.svg()}</g><g class="gl2">${s2.svg()}</g>`], [null, glitter(r, 40, GY, mx)], [1, cv.svg()]],
     fg: [[1, fg.svg()]], fixedFg: `<g transform="scale(3)">${fireflies(r, 10, 36, GY + 4)}</g>`,
   };
 }
@@ -309,9 +313,9 @@ function sakura(r, len) {
   const p1 = fall('petA', r, 70, ['#e9a3c0', '#c97a9e', '#f6c1d6'], 16, -40);
   const p2 = fall('petB', r, 25, ['#f6c1d6', '#ffd6e6'], 9, -60);
   return {
-    kind: 'ground', defs: p1.defs + p2.defs, css: p1.css + p2.css + LG_CSS,
+    kind: 'ground', defs: p1.defs + p2.defs, css: p1.css + p2.css + LG_CSS + FLUTTER_CSS,
     layers: [[0.05, far], [0.25, mid.svg()], [0.6, near.svg()], [1, `<g class="lg">${glow.svg()}</g>` + cv.svg()]],
-    fg: [], fixedFg: p1.svg + p2.svg,
+    fg: [], fixedFg: p1.svg + p2.svg + butterfly(r, '#ffe0e8', '#ff6f91'),
   };
 }
 
@@ -359,7 +363,7 @@ function snowfield(r, len) {
   };
 }
 
-function seaside(r, len) {
+function seaside(r, len, mx) {
   const head = canvas(), hw = W(len, 0.05);
   for (let x = 0; x < hw; x++) { const h = Math.max(0, Math.round(7 * Math.sin(x / 30 + 1) + 2)); if (h) head.rect(x, 41 - h, 1, h, '#0c1224'); }
   // Lighthouse on the headland, sweeping its beam left and right.
@@ -392,11 +396,11 @@ function seaside(r, len) {
     cv.rect(x + 14, GY - 3, 4, 3, '#2a2c36'); cv.rect(x + 14, GY - 3, 4, 1, '#3a3d4a');
   }
   return {
-    kind: 'ledge',
+    kind: 'ledge', 
     css: GL_CSS + LG_CSS + '.lhA{animation:lh 6s ease-in-out infinite}.lhB{animation:lh 6s ease-in-out -3s infinite}@keyframes lh{0%,60%,100%{opacity:0}30%{opacity:1}}'
       + '.bb{animation:bb 2.4s ease-in-out infinite alternate}@keyframes bb{to{transform:translateY(1px)}}',
     layers: [[0.05, head.svg() + `<g class="lhA">${beam(-1)}</g><g class="lhB">${beam(1)}</g>`],
-      [0.2, sea.svg() + `<g class="gl1">${w1.svg()}</g><g class="gl2">${w2.svg()}</g>`], [null, glitter(r, 42, GY)],
+      [0.2, sea.svg() + `<g class="gl1">${w1.svg()}</g><g class="gl2">${w2.svg()}</g>`], [null, glitter(r, 42, GY, mx)],
       [0.3, `<g class="bb">${boats.svg()}</g>`], [1, `<g class="lg">${glow.svg()}</g>` + cv.svg()]],
     fg: [],
   };
@@ -417,8 +421,8 @@ function meadow(r, len) {
     for (let k = 0; k < 5; k++) { const h = ri(r, 3, 7); fg.rect(x + k, base - h, 1, h, pick(r, ['#0b140d', '#101c12', '#0e1810'])); }
   }
   return {
-    kind: 'ground', layers: [[0.04, far], [0.12, mid], [0.35, hills], [1, cv.svg()]], fg: [[1, fg.svg()]], fixedFg: `<g transform="scale(3)">${fireflies(r, 9, 30, GY + 6)}</g>`,
-    css: FF_CSS,
+    kind: 'ground', layers: [[0.04, far], [0.12, mid], [0.35, hills], [1, cv.svg()]], fg: [[1, fg.svg()]], fixedFg: `<g transform="scale(3)">${fireflies(r, 9, 30, GY + 6)}</g>${butterfly(r, '#ffcf73', '#ff8a5c')}`,
+    css: FF_CSS + FLUTTER_CSS,
   };
 }
 
@@ -426,4 +430,4 @@ const SCENES = { rooftop, balcony, meadow, lake, sakura, snowfield, seaside };
 // Ledges get a hanging tail when she lies down; ground gets a loaf.
 const KIND = { rooftop: 'ledge', balcony: 'ledge', seaside: 'ledge', meadow: 'ground', lake: 'ground', sakura: 'ground', snowfield: 'ground' };
 
-module.exports = { VW, VH, GY, SCENES, KIND, sky, skyline, rng, pick, ri, canvas, fall, mix, hex, toHex };
+module.exports = { VW, VH, GY, SKY, SCENES, KIND, FLUTTER_CSS, sky, skyline, ridge, butterfly, rng, pick, ri, canvas, fall, mix, hex, toHex };

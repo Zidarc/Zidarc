@@ -1,18 +1,21 @@
-// Billo's night walk: she keeps walking to the right through a chain of scenes (the camera follows and the
+// Billo's walk: she keeps walking to the right through a chain of scenes (the camera follows and the
 // background scrolls in parallax), and every so often she stops to sit, yawn or lie down. On a ledge she lies
 // with her tail hanging over the edge; on grass she curls into a loaf. While she walks, one scene crossfades
 // into the next. A seeded script is baked into CSS keyframes on one shared loop.
 const M = require('./cat-model');
 const S = require('./scenes');
 const X = require('./extras');
-const B = require('../building');
+const P = require('../paper');
+
+const PLACES = { ...S.SCENES, ...require('./places') };
+const LEDGES = ['rooftop', 'balcony', 'seaside', 'bazaar', 'train', 'desk']; // she can hang her tail over these
 
 const CELL = 3;
 const WALK_T = 1.1; // seconds per stride cycle (an unhurried stroll)
 const SPEED = M.STRIDE / (M.DUTY * WALK_T); // cells per second, so planted paws don't slide
 const STEP = 0.12; // seconds per in-between frame
 const FADE = 3.2; // scene crossfade, eased, always while she's walking
-const PER_WALK = 4; // scenes visited per loop
+const PER_WALK = 6; // scenes visited per loop
 
 // Things she says. Picked by what she's doing, where she is and how she feels.
 const LINES = {
@@ -30,6 +33,13 @@ const LINES = {
     sakura: ['petals!', 'so pretty ✿', '*chases petal*'],
     snowfield: ['cold paws!', 'snow!!', 'brrr…', 'ooh, lights in the sky'],
     seaside: ['smells like fish', 'big water…', 'boats!', 'the light goes round'],
+    bazaar: ['is that biryani?', 'one chai pls', 'honk honk!', 'rickshaw!', 'smells like bun kebab'],
+    train: ['choo choo!', 'so fast!!', 'next stop: fish', 'i have no ticket', 'wheee'],
+    autumn: ['crunch crunch', 'leaf!', 'got one! a leaf!', 'orange like the neighbour cat'],
+    aquarium: ['so much dinner', 'FISHIES', 'i will take that one', '*taps on the glass*', 'a big one!!'],
+    desk: ['asdfghjkl', 'i fixed ur code', 'is this a bug?', 'nice warm laptop', '*steps on enter*', 'who is that cat?'],
+    desert: ['big litter box!!', 'hello camel', 'sand in my paws', 'where is the sea'],
+    moon: ['one small step for cat', 'is it cheese?', 'hi earth!', 'no birds here…', 'i can see my bowl'],
   },
   mood: {
     hungry: ['feed me!!', 'is that tuna?', 'hungry…', 'food pls', 'my bowl is empty'],
@@ -72,7 +82,7 @@ function choreograph(r, mood, names, extra = []) {
   };
 
   names.forEach((name, i) => {
-    const ledge = S.KIND[name] === 'ledge';
+    const ledge = LEDGES.includes(name);
     const sc = { start: i ? t - FADE : -FADE, walks: [] };
     scenes.push(sc);
     const sitTail = ledge ? 'tailH' : 'tailG', up = ledge ? ['sh3', 'sh2', 'sh1'] : ['ss3', 'ss2', 'ss1'];
@@ -118,7 +128,7 @@ function choreograph(r, mood, names, extra = []) {
       },
     };
     walk(i ? rand(3, 4.5) : rand(2, 3));
-    const n = 2;
+    const n = i % 3 === 2 ? 2 : 1; // she doesn't stay long anywhere: there's more to see
     for (let k = 0; k < n; k++) {
       let a = pickAction();
       if (k === n - 1 && !scenes.some(s => s.lay) && a !== 'lie' && r() < 0.6) a = 'lie';
@@ -185,21 +195,21 @@ function flick(base) {
 const drawn = {};
 function buildFrames(hat) {
   if (drawn[hat]) return drawn[hat];
-  const P = M.POSES, F = drawn[hat] = {};
+  const F = drawn[hat] = {}, Q = M.POSES;
   F.walk = Array.from({ length: 8 }, (_, i) => M.frame(M.walkPose(i / 8), { hat }));
-  for (const k of ['sit', 'sitFront', 'yawn', 'ledge', 'ledgeFront', 'loaf', 'loafSnooze']) F[k] = M.frame(P[k], { withTail: false, hat });
+  for (const k of ['sit', 'sitFront', 'yawn', 'ledge', 'ledgeFront', 'loaf', 'loafSnooze']) F[k] = M.frame(Q[k], { withTail: false, hat });
   [1, 2, 3].forEach(i => {
-    F[`ss${i}`] = M.frame(M.blend(P.stand, P.sit, i / 4), { hat });
-    F[`sh${i}`] = M.frame(M.blend(P.stand, P.sitHang, i / 4), { hat });
-    F[`sl${i}`] = M.frame(M.blend(P.sitHang, P.ledge, i / 4), { hat });
-    F[`sf${i}`] = M.frame(M.blend(P.sit, P.loaf, i / 4), { hat });
+    F[`ss${i}`] = M.frame(M.blend(Q.stand, Q.sit, i / 4), { hat });
+    F[`sh${i}`] = M.frame(M.blend(Q.stand, Q.sitHang, i / 4), { hat });
+    F[`sl${i}`] = M.frame(M.blend(Q.sitHang, Q.ledge, i / 4), { hat });
+    F[`sf${i}`] = M.frame(M.blend(Q.sit, Q.loaf, i / 4), { hat });
   });
   const tails = ps => ps.map(p => M.frame(p, { tailOnly: true }));
   const pend = [0, 0.8, 1.5, 0.8, 0, -0.8, -1.5, -0.8];
-  F.tailG = tails(flick(P.sit));
-  F.tailH = tails(sway(P.sitHang, pend));
-  F.tailL = tails(sway(P.ledge, pend));
-  F.tailF = tails(flick(P.loaf));
+  F.tailG = tails(flick(Q.sit));
+  F.tailH = tails(sway(Q.sitHang, pend));
+  F.tailL = tails(sway(Q.ledge, pend));
+  F.tailF = tails(flick(Q.loaf));
   return F;
 }
 
@@ -221,31 +231,33 @@ function cycle(cls, frames, period, weights) {
 
 // x, y: where the scene's own origin lands in the card; view: the [start, width] in px that is visible of it.
 // day relights everything for light-mode viewers; hat goes on her head; fx are extra layers from scene/extras.js
-// ({ back, front, css, defs, lines }); hang draws the string across the top that polaroids and bunting hang from.
-function renderStage({ x: VX, y: VY, view, seed, mood, day = false, still = false, hat = null, fx = [], hang = false }) {
+// ({ back, front, css, defs, lines }); home is where today's walk starts, if anywhere in particular;
+// moon: { x, svg } the crayon sun or moon, x in cells; ink: the page's colours, for her speech.
+function renderStage({ x: VX, y: VY, view, seed, mood, day = false, still = false, hat = null, fx = [], home = null, moon, ink }) {
   const r = S.rng(seed);
-  const all = Object.keys(S.SCENES);
+  const all = Object.keys(PLACES);
   for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+  if (home) all.unshift(...all.splice(all.indexOf(home), 1));
   const names = all.slice(0, PER_WALK);
   const plan = choreograph(r, mood, names, fx.flatMap(f => f.lines || []));
   const { L } = plan;
   const W = S.VW * CELL, H = S.VH * CELL;
   const sky = S.sky(r, day);
   let css = sky.css + fx.map(f => f.css || '').join('') + (day ? X.DAY_CSS : ''), defs = sky.defs + fx.map(f => f.defs || '').join('');
-  const relight = day ? X.dayify : s => s;
 
   // Scenes stack in order. Each fades in over the previous one while she walks; the last one fades out to reveal the first.
   // still: just the first scene, with her sitting in it and nothing to say.
   if (still) {
-    const pose = ['sitFront', 'sit'].find(k => plan.vis[k]), tail = S.KIND[names[0]] === 'ledge' ? 'tailH' : 'tailG';
+    const pose = ['sitFront', 'sit'].find(k => plan.vis[k]), tail = LEDGES.includes(names[0]) ? 'tailH' : 'tailG';
     plan.vis = { [pose]: [[0, L]], [tail]: [[0, L]] };
     plan.says = [];
   }
   const scenesSvg = names.slice(0, still ? 1 : PER_WALK).map((name, i) => {
     const sc = plan.scenes[i];
     const cam = cameraPoints(sc, L, i === 0);
-    const built = S.SCENES[name](r, cam.len);
+    const built = PLACES[name](r, cam.len, moon.x);
     css += built.css || '';
+    const relight = svg => X.relight(svg, day && !built.night);
     defs += relight(built.defs || '');
     const ops = i === 0
       ? [[0, 1], [sc.end, 1], [sc.end + 1e-3, 0], [L - FADE - 1e-3, 0], [L - FADE, 1], [L, 1]]
@@ -295,33 +307,34 @@ function renderStage({ x: VX, y: VY, view, seed, mood, day = false, still = fals
     const lying = ['ledge', 'ledgeFront', 'loaf', 'loafSnooze'].flatMap(k => plan.vis[k] || []);
     css += visKeyframes('vzz', lying, L);
     extra += `<g class="vzz">${[[11, 0], [14, 1.2], [17, 2.4]].map(([s, d], i) =>
-      `<g class="zz" style="animation-delay:${d}s">${B.text('z', catX + M.OX * CELL + 44 + i * 10, sy + 50 - i * 6, { font: 'sign', size: s * 2, fill: '#e8ecf8' })}</g>`).join('')}</g>`;
+      `<g class="zz" style="animation-delay:${d}s">${P.run('z', catX + M.OX * CELL + 44 + i * 10, sy + 50 - i * 6, s * 2, ink.pale)}</g>`).join('')}</g>`;
     css += '.zz{opacity:0;animation:zz 3.6s ease-out infinite}@keyframes zz{0%{opacity:0;transform:none}20%{opacity:.9}100%{opacity:0;transform:translate(14px,-22px)}}';
   }
-  // Speech bubbles pop up over her head, one line at a time.
+  // Speech bubbles pop up over her head, one line at a time. They're drawn by hand, like the page.
   plan.says.forEach((s, k) => {
-    const [hx, hy] = HEADS[s.pose], font = { font: 'sign', size: B.SIGN.s };
-    const words = B.clip(s.text, vw - 40, font.font, font.size), bw = Math.ceil((B.measure(words, font.font, font.size) + 24) / 3) * 3;
-    const cx = catX + (M.OX + hx) * CELL, by = sy + (M.TOP - hy - 10) * CELL - 42;
-    const bx = Math.round(Math.max(v0 + 6, Math.min(v0 + vw - bw - 6, cx - bw / 2 + 12)) / 3) * 3;
-    const end = Math.min(s.t + s.d, L - 0.01);
+    const [hx, hy] = HEADS[s.pose], size = 21;
+    const words = P.clip(s.text, vw - 60, size), tw = P.measure(words, size), bw = tw + 28;
+    const cx = catX + (M.OX + hx) * CELL, by = sy + (M.TOP - hy - 10) * CELL - 45, bx = Math.max(v0 + 14, Math.min(v0 + vw - bw - 14, cx - bw / 2 + 12));
+    const end = Math.min(s.t + s.d, L - 0.01), q = P.wobbler(seed + k * 7);
     css += track(`say${k}`, [[0, 0], [s.t, 0], [s.t + 0.15, 1], [end - 0.2, 1], [end, 0], [L, 0]], L, fade);
-    // A pixel bubble: cut corners and a stepped tail.
-    extra += `<g class="say${k} say"><g class="bob"><path shape-rendering="crispEdges" d="M${bx + 3} ${by}h${bw - 6}v3h3v24h-3v3h-${bw - 6}v-3h-3v-24h3zM${cx - 6} ${by + 30}h12v3h-3v3h-3v3h-3v-6h-3z" fill="#fff3d6"/>${B.text(words, bx + bw / 2, by + 22, { ...font, fill: '#2a1a12', anchor: 'middle' })}</g></g>`;
+    const shape = q.bubble(bx, by, bw, 35, cx);
+    extra += `<g class="say${k} say"><g class="bob"><path d="${shape}" fill="${ink.bubble}" stroke="${ink.hot}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><path d="${q.bubble(bx, by, bw, 35, cx)}" fill="none" stroke="${ink.hot}" stroke-width="1.3" stroke-opacity=".6"/>${P.run(words, bx + 14, by + 24, size, ink.said)}</g></g>`;
   });
+  css += '.bob{animation:bob 2.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-3px)}}';
 
   defs += `<clipPath id="stage"><rect x="${v0}" width="${vw}" height="${H}"/></clipPath>`;
   const svg = `<g transform="translate(${VX} ${VY})"${day ? ' class="dayst"' : ''}><g shape-rendering="crispEdges" clip-path="url(#stage)">
 ${sky.svg}
+${moon.svg}
 ${fx.map(f => f.back || '').join('')}
 ${scenesSvg.map(s => s.back).join('\n')}
 ${shadow}
 ${cat}
 ${scenesSvg.map(s => s.front).join('\n')}
-${hang ? X.STRING : ''}${fx.map(f => f.front || '').join('')}
+${fx.map(f => f.front || '').join('')}
 <g shape-rendering="auto">${extra}</g>
 </g></g>`;
-  return { svg, css, defs, freeze: Object.values(tails).map(c => c.freeze).join('') };
+  return { svg, css, defs, names, freeze: Object.values(tails).map(c => c.freeze).join('') };
 }
 
-module.exports = { renderStage, buildFrames, cycle, BLINK_CSS };
+module.exports = { renderStage, buildFrames, cycle, BLINK_CSS, PLACES };
