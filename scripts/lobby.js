@@ -1,5 +1,6 @@
 // The lower floors, drawn from GitHub data: the meter room (stats) and the lobby noticeboard (recent activity).
 const B = require('./building');
+const K = require('./kittens');
 const { CELL, SIGN, text, para, measure, clip } = B;
 
 const num = n => n.toLocaleString('en-US');
@@ -53,8 +54,8 @@ const board = items => c => {
   const { cv, phone, t, L, R } = c, gx = Math.round(L / CELL), w = phone ? 102 : 240, cols = phone ? 2 : 3, rows = Math.max(1, Math.ceil(items.length / cols));
   const nh = phone ? 32 : 29, top = 26, cw = Math.floor((w - 6) / cols), h = rows * (nh + 4) + 7;
   let svg = text('Lobby noticeboard', L, 58, { font: 'sign', size: SIGN.m, fill: t.text });
-  // A typed Billo peeking over the board, reading along.
-  if (!phone) svg += B.kitty(cv, Math.round(R / CELL) - 58, top - 18, 'o.o', null, { blink: true });
+  // Billo peeking over the board, reading along.
+  if (!phone) svg += K.peek(cv, 'billo', Math.round(R / CELL) - 46, top - 13, B);
   cv.rect(gx, top, w, h, '#6b3e24'); cv.rect(gx, top, w, 1, '#a0683f'); cv.rect(gx + 2, top + 2, w - 4, h - 4, '#b98350');
   for (let i = 0; i < w * 1.4; i++) cv.px(B.ri(c.r, gx + 2, gx + w - 3), B.ri(c.r, top + 2, top + h - 3), i % 2 ? '#a87142' : '#c99462');
   cv.rect(gx, top + h, w, 1, t.slabLo);
@@ -70,7 +71,7 @@ const board = items => c => {
     svg += text(clip(it.did, max, 'body', 14), tx, y0, { size: 14, fill: '#5a3a26' }) + text(clip(repo, max, 'bold', phone ? 15 : 17), tx, y0 + lh, { font: 'bold', size: phone ? 15 : 17, fill: '#2a1a12' })
       + text(clip(mine ? when : `by ${owner}`, max, 'body', 14), tx, y0 + lh * 2, { size: 14, fill: '#5a3a26' }) + (mine ? '' : text(when, tx + (phone ? 0 : max), y0 + lh * (phone ? 3 : 2), { size: 14, fill: '#5a3a26', anchor: phone ? undefined : 'end' }));
   });
-  return { svg, css: phone ? '' : B.KITTY_CSS, h: top + h + 9 };
+  return { svg, css: phone ? '' : K.BLINK_CSS, h: top + h + 9 };
 };
 
 module.exports = {

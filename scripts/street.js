@@ -2,6 +2,7 @@
 // Add your own to QUOTES.
 const B = require('./building');
 const D = require('./decor');
+const K = require('./kittens');
 const M = require('./scene/cat-model');
 const { BLINK_CSS } = require('./scene/stage');
 const { CELL, SIGN, PAINT, text, wrap, measure, lettering } = B;
@@ -84,10 +85,12 @@ const street = (quote, author) => c => {
   const f = M.frame(M.POSES.sitFront, { pal: GINGER });
   svg += `<g transform="translate(${(catX - M.OX) * CELL} ${(g - M.TOP) * CELL}) scale(${CELL})" shape-rendering="crispEdges">${f.body}<g class="hb">${f.blink}</g></g>`;
 
-  // Billo's down here too, sharing a cup. Only where there's room.
+  // Billo's down here too, sharing a glass of chai. Only where there's room.
   if (!phone) {
-    const kx = Math.round(R / CELL) - 70;
-    svg += B.kitty(cv, kx, g - 26, '^.^', ' > w < ') + B.ascii([' ) ) ', 'c[__]'], (kx + 40) * CELL, (g - 18) * CELL, { fill: t.gold, paint: (q, x, y) => y ? null : t.soft });
+    const kx = Math.round(R / CELL) - 50, cx = kx + 27;
+    K.sit(cv, 'billo', kx, g - 24, 'happy');
+    cv.rect(cx, g - 1, 11, 1, '#c3c9d4'); cv.rect(cx + 2, g - 9, 7, 8, '#c98148'); cv.rect(cx + 2, g - 9, 7, 2, '#f3e2bd'); cv.rect(cx + 2, g - 10, 7, 1, '#e4f4fb'); cv.rect(cx + 3, g - 6, 1, 4, '#e8ae78');
+    svg += `<g shape-rendering="crispEdges">${[0, 1].map(i => `<rect class="steam" x="${(cx + 3 + i * 3) * CELL}" y="${(g - 13) * CELL}" width="3" height="6" fill="${day ? '#8f9d8a' : '#fff6e0'}" style="animation-delay:-${i * 1.5}s"/>`).join('')}</g>`;
   }
   const px = W - side - (phone ? 9 : 12); D.pot(cv, px, g, phone ? 9 : 12, phone ? 7 : 10);
 
