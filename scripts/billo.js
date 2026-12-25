@@ -19,14 +19,42 @@ const visits = st => Object.values(st.counts).reduce((a, b) => a + b, 0);
 const INTRO = "she's a real pet, sort of. she gets hungry when nobody visits, and my commits feed her too.";
 const HOW = 'press a button, then Create on the next page. she reacts in about half a minute.';
 
-// How she is, in a sentence.
+// ---------- how she's doing ----------
+// In a sentence.
 function feeling({ st, mood, party, special }) {
-  const fish = Math.round(st.fullness / 10), bowl = fish ? `${plural(fish, 'fish', 'fish')} out of 10 in her belly` : 'nothing in her belly';
   const now = {
-    happy: `she's in a great mood, with ${bowl}.`, normal: `she's alright, with ${bowl}.`, hungry: `she's *hungry*. there's ${bowl}.`,
-    bored: `she's *bored*. somebody play with her?`, sleepy: `shh, she's asleep.`,
+    happy: "she's in a great mood.", normal: "she's alright.", hungry: "she's *hungry*. somebody feed her?",
+    bored: "she's *bored*. somebody play with her?", sleepy: "shh, she's asleep.",
   }[mood];
   return [now, party ? "and it's party day: ten friends came by!" : '', special ? `${special === 'catnip' ? 'she found catnip' : 'somebody brought a laser'}, thanks to ${st.special.by}.` : ''].filter(Boolean).join(' ');
+}
+
+// And in three bars: [name, crayon, how full in %, the number beside it].
+const levels = ({ st, today, goal, party }) => [
+  ['fed', 'gold', st.fullness, `${st.fullness}%`],
+  ['happy', 'hot', st.happiness, `${st.happiness}%`],
+  ['party', 'lilac', party ? 100 : Math.min(100, (today / goal) * 100), party ? "it's on!" : `${today} of ${goal} visits today`],
+];
+// Boxes drawn by hand and coloured in as far as she is; the colouring happens once, when the page opens. Returns where
+// they end. Every bar is coloured in all the way and then cut off, along a stroke of the crayon: that way a new number
+// changes a few characters of the file and not the whole drawing, and the repo stays small.
+function bars(c, rows, y) {
+  const { s, ink, phone, L } = c, x = L + (phone ? 56 : 72), w = phone ? 178 : 510, h = phone ? 16 : 19, gap = phone ? 32 : 36, size = phone ? 18 : 21, end = y + (rows.length - 1) * gap + h;
+  let svg = '', defs = '';
+  s.from('bars');
+  rows.forEach(([name, colour, full, value], i) => {
+    const t = y + i * gap, base = t + h - (phone ? 2 : 3), to = Math.round(x + Math.max(12, (w * full) / 100));
+    c.say(name, L, base, { size, width: 999, fill: ink.text });
+    c.say(phone ? value.replace(' today', '') : value, x + w + (phone ? 14 : 20), base, { size: size - 1, width: 999 });
+    s.draw([{ pts: [[x, t], [x + w, t], [x + w, t + h], [x, t + h], [x, t]], c: ink.dim, w: 3 }]);
+    if (!full) return;
+    const q = sheet(w + 20, h + 20, [78, 61, 64][i], 1.5); // seeds that stay inside the box
+    q.draw(scribble([[11, 11], [w + 9, 11], [w + 9, h + 9], [11, h + 9]], 4.6, -1.15, ink[colour], 5.4, 1));
+    if (full < 100) defs += `<clipPath id="bar${i}"><path d="M${x - 9} ${t - 9}H${to + 8}L${to - 8} ${t + h + 9}H${x - 9}Z"/></clipPath>`;
+    svg += `<g${full < 100 ? ` clip-path="url(#bar${i})"` : ''}><g transform="translate(${x - 10} ${t - 10})">${snip(q, 0, 0, w + 20, h + 20)}</g></g>`;
+  });
+  c.put(y - 9, end + 9, { svg: `<g class="bar">${svg}</g>`, defs, css: '.bar{--beat:1;animation:bar 1.5s ease-out .4s backwards}@keyframes bar{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}' });
+  return end;
 }
 
 // ---------- her walk ----------
@@ -93,7 +121,7 @@ function buttons(c, y) {
 }
 
 module.exports = info => {
-  const { st, now } = info, words = feeling(info);
+  const { st, now } = info, words = feeling(info), rows = levels(info);
   stretch(41, c => {
     const { ink, phone, W, L, R } = c;
     heading(c, `and this is ${st.name.toLowerCase()}`, phone ? 54 : 62);
@@ -106,10 +134,11 @@ module.exports = info => {
     c.put(sy, low, stage(false), calm);
     c.put(sy, low, { svg: `<g transform="translate(${side - 1} ${sy - 1})">${rub(W - 12, 242, ink.paper)}</g>` });
 
-    const cut = low + 4, y = c.say(words, L, cut + (phone ? 24 : 28), { width: R - L, fill: ink.text }), by = Math.round(c.say(HOW, L, y + (phone ? 30 : 34), { width: R - L, fill: ink.faint, size: phone ? 17 : 20 }) + (phone ? 18 : 22));
+    const cut = low + 4, said = c.say(words, L, cut + (phone ? 24 : 28), { width: R - L, fill: ink.text }), y = bars(c, rows, said + (phone ? 22 : 25));
+    const by = Math.round(c.say(HOW, L, y + (phone ? 34 : 40), { width: R - L, fill: ink.faint, size: phone ? 17 : 20 }) + (phone ? 18 : 22));
     return { pieces: [
       { name: 'billo', title: `And this is ${st.name}, my cat. ${INTRO} She is ${FEELS[info.mood]} and out for a walk.`, y0: 0, y1: cut },
-      { name: 'mood', title: `${words} ${HOW}`.replace(/\*/g, ''), y0: cut, y1: by },
+      { name: 'mood', title: `${words} ${rows.map(([name, , , value]) => `${name}: ${value}`).join(', ').replace(/[^!]$/, '$&.')} ${HOW}`.replace(/\*/g, ''), y0: cut, y1: by },
       ...buttons(c, by),
     ] };
   });

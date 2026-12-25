@@ -209,7 +209,7 @@ function codeNote(st, now) {
 // Everything billo.js needs to draw her.
 const info = (st, now) => ({
   st, now, mood: mood(st, now), past: a => ALL[a].past,
-  today: st.daily.day === pktDay(now) ? st.daily.n : 0,
+  today: st.daily.day === pktDay(now) ? st.daily.n : 0, goal: GOAL,
   weather: weather(st, now), season: X.season(now, st.birthday), code: codeNote(st, now),
   party: active(st.party, now), special: active(st.special?.until, now) ? st.special.kind : null,
 });

@@ -42,8 +42,10 @@ const billo = (when, over) => {
   const now = new Date(when), s = fresh({ updated: when, party: new Date(+now + 9e6).toISOString(), ...over });
   for (const [i, a] of Object.keys(cat.ALL).entries()) cat.apply(s, a, i ? `user-${i}` : long, now);
   s.lastInteraction = null;
-  require('./billo')(cat.info(s, now)); cat.writeSticker(s, long); clean(when);
+  require('./billo')(cat.info(s, now)); cat.writeSticker(s, long); clean(when); bars(s, "it's on!");
 };
+// The bars say what her state says.
+const bars = (st, party) => assert.ok(fs.readFileSync(path.join(dir, 'mood.svg'), 'utf8').includes(`fed: ${st.fullness}%, happy: ${st.happiness}%, party: ${party}`), `her bars show ${st.fullness}, ${st.happiness} and ${party}`);
 
 const PARTS = {
   rules() {
@@ -87,7 +89,7 @@ const PARTS = {
     page.end({ langs: [], commits: 0 }, [], T0); clean('nothing on GitHub');
     const longest = page.QUOTES.reduce((best, q, i) => (q[0].length > page.QUOTES[best][0].length ? i : best), 0), today = Math.floor(T0 / 864e5);
     page.end({ langs: [{ name: 'Jupyter Notebook' }], commits: 123456 }, [{ did: 'Opened issue #12345 in', what: `${long}/a-repo-with-an-extremely-long-name-that-never-ends` }], new Date(T0.getTime() + (longest + page.QUOTES.length - (today % page.QUOTES.length)) * 864e5));
-    require('./billo')(cat.info(fresh(), T0)); clean('brand new cat');
+    require('./billo')(cat.info(fresh(), T0)); clean('brand new cat'); bars(fresh(), '0 of 10 visits today.');
     // The README shows every piece exactly once.
     const listed = PIECES.flatMap(p => (Array.isArray(p[0]) ? p.map(q => q[0]) : [p[0]])), drawn = fs.readdirSync(dir).filter(f => /^[\w-]+\.svg$/.test(f) && !/-(day|phone|still)\./.test(f)).map(f => f.slice(0, -4));
     assert.deepEqual([...listed].sort(), drawn.sort());
