@@ -6,13 +6,15 @@
 ## Decisions
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-25 | Billo's bars are back: fed, happy and today's visits towards a party, as boxes coloured in by hand | Ali missed them. The sentence about ten fish is gone, since the bar says it. The other charts stay out |
+| 2026-12-25 | The tests and pictures of the page are made on GitHub (`check.yml`) | Ali's laptop runs several sessions at once; browsers and full test runs can freeze it |
 | 2026-12-24 | Took out the watching kittens, photos, lights, bowl, badge marks and extra sentences; plain buttons; cats only for the top three visitors | Ali: too much going on, people shouldn't be overwhelmed |
 | 2026-12-24 | Crayon drawings move (`c.move` in `paper.js`, `K.live` in `kitties.js`) | Ali: the page felt static |
 | 2026-12-24 | **Crayon page instead of the building** | Ali: the building looked like AI and the graphs too. The crayon cats look human and match the portfolio |
 | 2026-12-24 | Keep the pixel walk, and add seven places to it | Ali wants the original walk with its changing scenes to stay |
 | 2026-12-24 | Rub the walk's edges into the paper instead of framing it | Two styles in one page need a transition, not a border |
 | 2026-12-24 | The walk keeps its own colours | A first version tinted everything pink; Ali liked the plum but not the pink |
-| 2026-12-24 | No meters, stats charts or contribution snake | One sentence says the same thing; the old versions are on the `billos-building` branch |
+| 2026-12-24 | No stats charts or contribution snake (and no meters, until 2026-12-25) | One sentence says the same thing; the old versions are on the `billos-building` branch |
 | 2026-12-24 | ~~Replace the terminal theme with one pixel-art apartment block~~ (dropped) | Billo's world was already the most original thing here; a terminal is what most developer profiles do |
 | 2026-12-24 | Every floor is its own image | Each project, win and button can be its own link |
 | 2026-12-24 | Separate phone layouts through `<picture>` | GitHub keeps `max-width` media queries; shrinking a desktop card can't work |

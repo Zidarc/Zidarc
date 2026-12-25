@@ -25,10 +25,10 @@
 
 Billo is a virtual cat who lives in this repo. Press **Feed**, **Play** or **Pet** above, then **Create** on the issue that opens. A bot applies your visit, redraws her, answers with a GIF and closes the issue.
 
-- **She has real needs.** She gets hungry after about five days without a visit and bored a few days later, and sleeps from 1 to 7 am Karachi time. My commits feed her too.
+- **She has real needs.** The bars under her walk show how fed and how happy she is. She gets hungry after about five days without a visit and bored a few days later, and sleeps from 1 to 7 am Karachi time. My commits feed her too.
 - **She goes for a walk every day,** through six of fourteen places: rooftops, a night train, an aquarium, my desk, the moon. Every visit changes the route.
 - **Her world is live.** When it rains in Karachi it rains on her walk, the moon in her sky is tonight's moon, and she dresses up for Eid, 14 August, Halloween and winter.
-- **Ten visits in a day** throw her a party that lasts 24 hours.
+- **Ten visits in a day** throw her a party that lasts 24 hours. The third bar counts them.
 - **You become a friend.** Your name goes on the page and you get a sticker for your README, with a crayon cat of your own. The three people who visit most have their cat on the page too.
 - **Badges:** OG (one of her first 10 friends), 7-day streak, night owl (visited while she slept), party starter, secret finder and regular (50 visits). She tells you when you get one.
 - She sometimes mumbles about a couple of secret words. They work as issue titles, like `cat|feed`.
@@ -50,7 +50,7 @@ Every picture here is an SVG drawn by plain Node.js scripts. The crayon is real 
 - `scripts/beat.js` and `scripts/pixels.js` keep the moving pictures light, so the page doesn't lag.
 - The numbers at the bottom come from the GitHub API, in `scripts/stats.js`.
 
-Everything is drawn four times: on dark and on light paper (it follows your GitHub theme), for desktop and for phones. If your system asks for less motion, you get still pictures. GitHub Actions redraws the page every 3 hours and after every visit to Billo. [DESIGN.md](DESIGN.md) has the thinking behind the look.
+Everything is drawn four times: on dark and on light paper (it follows your GitHub theme), for desktop and for phones. If your system asks for less motion, you get still pictures. GitHub Actions redraws the page every 3 hours and after every visit to Billo. It also tests every change to the scripts and takes pictures of the page (`scripts/preview.js`). [DESIGN.md](DESIGN.md) has the thinking behind the look.
 
 **Run it yourself** (Node 22 or newer):
 

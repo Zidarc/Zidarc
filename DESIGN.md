@@ -4,7 +4,8 @@ One sheet of paper, drawn on in crayon by the person whose profile it is. In the
 
 ## Rules
 
-- **It has to look made by hand.** No cards, bars, charts, tables, badges or glowing panels on the page. If something needs a number, it goes in a sentence.
+- **It has to look made by hand.** No cards, charts, tables, badges or glowing panels on the page. If something needs a number, it goes in a sentence.
+- **Billo's three bars are the exception:** how fed she is, how happy, and how close today is to a party. They're boxes coloured in with a crayon, under her walk and above the buttons that change them.
 - **One thing to look at per section.** If a section already has a drawing, it doesn't get a second one. Nothing is laid over Billo's walk.
 - **Crayon and pixels meet, they don't sit side by side.** The walk has no frame. Its edges are rubbed into the paper (`rub()` in `paper.js`), its night sky starts in the colour of the paper, and the sun and moon in it are crayon.
 - **What's drawn, moves a little.** Cats blink, sway and breathe; each project's drawing does a small version of what the project does. Slow and small, and never the text you're reading.

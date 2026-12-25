@@ -2,6 +2,11 @@
 
 Newest entry on top.
 
+## 2026-12-25 · dev · Billo's bars
+- **Done:** three crayon bars under her walk (`levels` and `bars` in `scripts/billo.js`): fed, happy, and today's visits towards a party. They colour themselves in once, when the page opens.
+- **Checks:** run on GitHub, not on the laptop. Push a branch and `check.yml` runs the tests and takes pictures of the page: `gh run watch`, then `gh run download -n page`.
+- **Next:** dev, for whatever Ali's test of the buttons turns up.
+
 ## 2026-12-24 · dev · less lag
 - **Done:** the moving pictures were repainting 60 times a second. Now everything changes on a shared 0.07 s beat, scenery is pixel images and text lines are single shapes. On an Intel UHD 620 the page's graphics load went from 100-118% to 12-19%.
 - **Decisions:** 14 changes a second for what travels (the camera, the crayon, the runner), 7 for the rest. Smoother costs more, because every change repaints the whole picture.
