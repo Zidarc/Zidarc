@@ -1,0 +1,43 @@
+# The tests, and pictures of the page in a real browser. Both are heavy, so GitHub's computers do them instead of a laptop.
+# Changes nothing in the repo. The pictures are in the run's "page" artifact for a week.
+name: check the page
+on:
+  push:
+    paths: ['scripts/**', 'package*.json', '.github/workflows/check.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+  pictures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund && npm install --no-save --no-audit --no-fund playwright-core
+      - run: node scripts/build.js
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LOGIN: ${{ github.repository_owner }}
+      - run: node scripts/preview.js pictures
+      - uses: actions/upload-artifact@v4
+        with:
+          name: page
+          path: pictures/*.png
+          retention-days: 7
