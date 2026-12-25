@@ -18,7 +18,7 @@ const PIECES = [
   ['ishara', 'https://github.com/Zidarc/Ishara'],
   ['hackathons'],
   ['tankernow', 'https://github.com/Zidarc/tankernow'],
-  ['tiny-fast', 'https://github.com/AbdulRahmanAzam/Tiny-Fast-Game'],
+  ['tiny-fast', 'https://github.com/Zidarc/Tiny-Fast-Game'],
   ['coastlens', 'https://github.com/AhmedMustafa-0817/CoastLens_NasaSpaceAppChallenge'],
   ['billo'],
   ['mood'],
